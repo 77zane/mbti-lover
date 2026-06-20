@@ -1,7 +1,7 @@
 import { createApp } from "@mbti/api/app";
 import { FakeAuth, InMemoryTargetRepository } from "@mbti/api/testing";
 import { describe, expect, it } from "vitest";
-import { createClient } from "./index";
+import { ApiError, createClient } from "./index";
 
 /**
  * Integration test: DI-inject in-memory + fake-auth adapters into the real app, then
@@ -46,5 +46,15 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     const client = setup(null);
 
     await expect(client.targets.list()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("routes auth calls through the same app (fake provider has no real sign-in)", async () => {
+    const client = setup();
+
+    // FakeAuth's /api/auth/* handler returns 501 — proves the wrapped auth client
+    // hits the same in-memory app and surfaces failures as ApiError.
+    await expect(
+      client.auth.signIn({ email: "a@b.com", password: "secret123" }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });
