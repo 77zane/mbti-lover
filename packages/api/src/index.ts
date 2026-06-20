@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { serve } from "@hono/node-server";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -6,11 +7,29 @@ import { FakeAuth } from "./adapters/auth/fake-auth";
 import { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { ConsoleEmail } from "./adapters/email/console-email";
+import { SmtpEmail } from "./adapters/email/smtp-email";
 import { type AppDeps, createApp } from "./app";
+import type { EmailPort } from "./domain/email";
 
 export type { AppType } from "./app";
 
 const port = Number(process.env.PORT ?? 8787);
+
+/** SMTP transport when configured (e.g. Aliyun DirectMail), else console (dev). */
+function buildEmail(): EmailPort {
+  const { MAIL_SMTP_HOST, MAIL_SMTP_USER, MAIL_SMTP_PASS, MAIL_FROM } = process.env;
+  if (MAIL_SMTP_HOST && MAIL_SMTP_USER && MAIL_SMTP_PASS && MAIL_FROM) {
+    return new SmtpEmail({
+      host: MAIL_SMTP_HOST,
+      port: Number(process.env.MAIL_SMTP_PORT ?? 465),
+      user: MAIL_SMTP_USER,
+      pass: MAIL_SMTP_PASS,
+      from: MAIL_FROM,
+    });
+  }
+  console.warn("SMTP not configured — using ConsoleEmail (dev, emails are logged not sent)");
+  return new ConsoleEmail();
+}
 
 /**
  * Build the production dependency set from the environment.
@@ -26,7 +45,7 @@ function buildDeps(): AppDeps {
       createBetterAuth(db, {
         secret: process.env.BETTER_AUTH_SECRET ?? "",
         baseURL: process.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
-        email: new ConsoleEmail(),
+        email: buildEmail(),
         requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === "true",
       }),
     );
@@ -37,6 +56,7 @@ function buildDeps(): AppDeps {
 }
 
 const app = createApp(buildDeps());
+
 serve({ fetch: app.fetch, port }, ({ port }) => {
   console.log(`API listening on http://localhost:${port}`);
 });
