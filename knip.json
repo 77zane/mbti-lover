@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignoreDependencies": [
+    "better-auth",
+    "drizzle-orm",
+    "drizzle-kit",
+    "@cloudflare/vitest-pool-workers",
+    "@testing-library/react",
+    "@mbti/client"
+  ]
+}

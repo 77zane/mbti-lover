@@ -1,0 +1,38 @@
+{
+  "name": "@mbti/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./app": "./src/app.ts",
+    "./testing": "./src/testing.ts",
+    "./shared": "./src/shared/index.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --coverage --passWithNoTests",
+    "dep-check": "depcruise src --config .dependency-cruiser.cjs"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.8.0",
+    "better-auth": "^1.6.0",
+    "drizzle-orm": "^0.45.2",
+    "hono": "^4.10.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.16.0",
+    "@cloudflare/workers-types": "^4.20240000.0",
+    "@vitest/coverage-v8": "^4.1.0",
+    "dependency-cruiser": "^17.3.8",
+    "drizzle-kit": "^0.31.4",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.0",
+    "wrangler": "^3.80.0"
+  }
+}
