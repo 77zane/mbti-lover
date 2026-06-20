@@ -5,6 +5,7 @@ import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
 import { FakeAuth } from "./adapters/auth/fake-auth";
 import { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
+import { ConsoleEmail } from "./adapters/email/console-email";
 import { type AppDeps, createApp } from "./app";
 
 export type { AppType } from "./app";
@@ -25,6 +26,8 @@ function buildDeps(): AppDeps {
       createBetterAuth(db, {
         secret: process.env.BETTER_AUTH_SECRET ?? "",
         baseURL: process.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
+        email: new ConsoleEmail(),
+        requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === "true",
       }),
     );
     return { targetRepo: new PgTargetRepository(db), auth };

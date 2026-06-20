@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { AuthPort, Session } from "../../domain/auth";
+import type { EmailPort } from "../../domain/email";
 import { account, session, user, verification } from "../db/schema";
 
 interface BetterAuthOpts {
@@ -9,6 +10,10 @@ interface BetterAuthOpts {
   secret: string;
   /** Public base URL the auth routes are served from (BETTER_AUTH_URL). */
   baseURL: string;
+  /** Transport for verification email. */
+  email: EmailPort;
+  /** When true, users must verify their email before they can sign in. */
+  requireEmailVerification: boolean;
 }
 
 /** Build the Better Auth instance over our Drizzle/Postgres schema. */
@@ -18,7 +23,21 @@ export function createBetterAuth(db: NodePgDatabase, opts: BetterAuthOpts) {
       provider: "pg",
       schema: { user, session, account, verification },
     }),
-    emailAndPassword: { enabled: true },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: opts.requireEmailVerification,
+    },
+    emailVerification: {
+      // Only push verification mail when we actually gate sign-in on it.
+      sendOnSignUp: opts.requireEmailVerification,
+      sendVerificationEmail: async ({ user, url }) => {
+        await opts.email.send({
+          to: user.email,
+          subject: "验证你的邮箱 · MBTI 恋爱大师",
+          body: `点击链接完成邮箱验证:${url}`,
+        });
+      },
+    },
     secret: opts.secret,
     baseURL: opts.baseURL,
   });
