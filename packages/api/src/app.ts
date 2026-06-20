@@ -28,6 +28,9 @@ export function createApp(deps: AppDeps) {
     await next();
   });
 
+  // The auth provider serves its own sign-up/in/out routes under /api/auth/*.
+  app.on(["GET", "POST"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw));
+
   return app.route("/api/targets", targetRoutes);
 }
 

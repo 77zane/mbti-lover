@@ -11,4 +11,9 @@ export class FakeAuth implements AuthPort {
   getSession(_req: Request): Promise<Session | null> {
     return Promise.resolve(this.session);
   }
+
+  /** No real auth routes in the fake — the live sign-up/in flow is infra-integration. */
+  handler(_req: Request): Promise<Response> {
+    return Promise.resolve(new Response("auth not available in fake", { status: 501 }));
+  }
 }
