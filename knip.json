@@ -1,12 +1,4 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "ignoreDependencies": [
-    "better-auth",
-    "drizzle-orm",
-    "drizzle-kit",
-    "pg",
-    "@types/pg",
-    "@testing-library/react",
-    "@mbti/client"
-  ]
+  "ignoreDependencies": ["better-auth", "@testing-library/react", "@mbti/client"]
 }

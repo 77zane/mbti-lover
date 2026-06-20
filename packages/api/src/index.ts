@@ -1,23 +1,31 @@
 import { serve } from "@hono/node-server";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import { FakeAuth } from "./adapters/auth/fake-auth";
 import { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
-import { createApp } from "./app";
+import { PgTargetRepository } from "./adapters/db/pg-target-repository";
+import { type AppDeps, createApp } from "./app";
 
 export type { AppType } from "./app";
 
 /**
- * Node entry (self-hosted on a VPS). Wires the REAL adapters from env, then serves
- * over HTTP via @hono/node-server.
+ * Build the production dependency set from the environment.
+ * With DATABASE_URL set we wire the real Postgres adapter; without it we fall back
+ * to an in-memory store so local dev runs with no database.
  *
- * Phase 2a placeholders: the repo is still in-memory and auth is a fixed dev user.
- * Phase 2b replaces these with `new PgTargetRepository(db)` over a `pg` Pool
- * (DATABASE_URL) and a Better Auth adapter. Until then data does not survive a
- * restart and every caller is the same dev user.
+ * Phase 2b-2 will replace the FakeAuth dev user with a real Better Auth adapter.
  */
-const app = createApp({
-  targetRepo: new InMemoryTargetRepository(),
-  auth: new FakeAuth({ userId: "dev" }),
-});
+function buildDeps(): AppDeps {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (databaseUrl) {
+    const db = drizzle(new Pool({ connectionString: databaseUrl }));
+    return { targetRepo: new PgTargetRepository(db), auth: new FakeAuth({ userId: "dev" }) };
+  }
+  console.warn("DATABASE_URL not set — using in-memory store (dev only, data is not persisted)");
+  return { targetRepo: new InMemoryTargetRepository(), auth: new FakeAuth({ userId: "dev" }) };
+}
+
+const app = createApp(buildDeps());
 
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port }, ({ port }) => {
