@@ -6,12 +6,14 @@
 |---|---|
 | Repo | pnpm monorepo, all TypeScript |
 | Frontend | React + Vite (SPA) + shadcn/ui; chat via SSE streaming |
-| Backend | Hono on **Cloudflare Workers** |
-| DB | Cloudflare **D1** (SQLite) — behind a swappable repository port |
-| ORM | Drizzle |
-| Auth | Better Auth (first-class D1 support; KV for session secondary storage) |
+| Backend | Hono on **plain Node** (`@hono/node-server`), self-hosted on a VPS |
+| DB | **PostgreSQL** — behind a swappable repository port |
+| ORM | Drizzle (`drizzle-orm/node-postgres`) |
+| Auth | Better Auth (Drizzle/Postgres adapter; Redis for session secondary storage, later) |
 | LLM | official `openai` SDK against a configurable OpenAI-compatible endpoint |
 | Quality | Biome, Vitest, dependency-cruiser, knip, jscpd, husky, GitHub Actions |
+
+**Deployment**: self-hosted on a mainland-China VPS (Cloudflare's edge is unreliable in China and any China-serving domain needs ICP 备案). Provider-agnostic via ports & adapters, so individual concerns (DB, cache, email) can later move to Aliyun managed services (RDS PostgreSQL, Redis/Tair, DirectMail) by swapping one adapter each.
 
 Deferred: payments, vector DB (memory is a small per-target profile, not RAG-scale), provider-management UI.
 
@@ -37,10 +39,10 @@ External concerns (DB, LLM, auth) are never called directly by business logic. E
 ```
 routes/      Thin HTTP handlers (Hono). Read services from context.
 services/    Business logic. Depend on ports (domain), never on adapters.
-adapters/    Concrete port impls — db (D1/Drizzle), llm (OpenAI-compatible), auth.
+adapters/    Concrete port impls — db (Postgres/Drizzle), llm (OpenAI-compatible), auth.
 domain/      Entities + port interfaces. Pure, no outward dependencies.
 app.ts       createApp(deps) — the DI seam (see below).
-index.ts     Workers entry — per request, wires REAL adapters from env bindings.
+index.ts     Node entry — builds the Pg pool from env, wires REAL adapters, serves over HTTP.
 ```
 
 Rules (enforced by `.dependency-cruiser.cjs`, CI-blocking; test files are excluded):
@@ -65,13 +67,13 @@ Higher imports lower, never the reverse; no cross-domain / cross-page imports. E
 `createApp(deps)` builds the Hono app from injected adapters instead of hardcoding them:
 
 ```ts
-// production (Workers entry) — real adapters from request-scoped env
-createApp({ targetRepo: new D1TargetRepository(env.DB) });
-// tests — in-memory adapters, no D1, no workerd
+// production (Node entry) — real adapters wired from env (DATABASE_URL → Pg pool)
+createApp({ targetRepo: new PgTargetRepository(db) });
+// tests — in-memory adapters, no database needed
 createApp({ targetRepo: new InMemoryTargetRepository() });
 ```
 
-`AppType = ReturnType<typeof createApp>` is intentionally free of Worker-only types, so `@mbti/client` can import it without dragging in `@cloudflare/workers-types`.
+`AppType = ReturnType<typeof createApp>` stays free of runtime/infra types, so `@mbti/client` imports it cleanly.
 
 ## The typed client SDK
 
@@ -99,4 +101,4 @@ Run `pnpm typecheck / test / dep-check / knip / cpd / check` (see [testing.md](t
 - **No barrel re-exports** inside a package (`noReExportAll` is a Biome error); a package's own `src/index.ts` public entry is the exception.
 - Cross-layer / cross-dir imports use the `@/` alias (web); same-dir imports are relative.
 - The contract lives in `packages/api/src/shared/` — schemas are exported via `@mbti/api/shared` and consumed by `client`; no separate shared package.
-- Domain stays binding-agnostic; Worker-only types (`D1Database`, `ExecutionContext`) appear only in `index.ts` and the relevant adapter.
+- Domain stays infra-agnostic; infra types (the Pg `Pool`/Drizzle db, `process.env`) appear only in `index.ts` and the relevant adapter.

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**MBTI 恋爱大师** — a MBTI-based dating-companion app. pnpm monorepo, all TypeScript, edge-targeted (Cloudflare Workers).
+**MBTI 恋爱大师** — a MBTI-based dating-companion app. pnpm monorepo, all TypeScript, self-hosted on a VPS (plain Node runtime).
 
 ## What this is (domain in one paragraph)
 
@@ -16,4 +16,4 @@ A user records their own MBTI and one or more **attraction targets** (each manua
 - **Provider-agnostic** — LLM via an OpenAI-compatible interface; DB / LLM / auth all sit behind swappable adapters (ports & adapters). Switching a provider = rewrite one adapter.
 - **Backend-first** — build the API, expose it through the typed `@mbti/client` SDK; integration tests AND the web frontend both consume that one client.
 - **Tooling-enforced boundaries** — `dependency-cruiser` blocks illegal cross-layer imports; the full Harness (typecheck / dep-check / knip / jscpd / biome / tests) runs in pre-commit and CI.
-- **Edge-ready** — everything must run on Cloudflare Workers: Web-standard APIs, fetch-based SDKs, no raw TCP. (`workerd` does not run on the macOS 12 dev box — see testing doc.)
+- **Portable runtime** — runs on plain Node, self-hosted on a VPS (Hono via `@hono/node-server`); deployed for mainland-China reachability, *not* Cloudflare's edge. No vendor lock-in: keep Web-standard APIs where natural, but raw TCP (the Postgres driver, Redis) is fine now. The ports-&-adapters seam keeps a later move to Aliyun managed services a one-adapter change.

@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 // Unit tests for pure domain/service logic run in node.
-// Integration tests that exercise the real Worker (via @mbti/client against workerd)
-// will use @cloudflare/vitest-pool-workers — see contributing/testing.md.
+// Infra-integration tests exercise the real adapters against a local Postgres
+// (also plain node) — see contributing/testing.md.
 export default defineConfig({
   test: {
     globals: true,

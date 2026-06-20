@@ -13,8 +13,8 @@ Difficulty rises pure functions < services/hooks < components. When something is
 | Level | Where | Runs on |
 |---|---|---|
 | **Unit** | per package, co-located `*.test.ts` | node (or jsdom for web) |
-| **Integration** | `packages/client` — DI + the typed client | node, **no workerd** |
-| **Infra integration** | server, real adapters | workerd (CI / newer machine) |
+| **Integration** | `packages/client` — DI + the typed client | node, in-memory adapters |
+| **Infra integration** | server, real adapters | node + a real Postgres (local Docker / CI) |
 | **E2E** | Playwright over the real UI | later, after the web app exists |
 
 ## Unit tests
@@ -51,9 +51,9 @@ expect(await client.targets.list()).toContainEqual(created);
 
 These live in `packages/client` (the client is the driver). Type safety comes from `hc<AppType>` — a server contract change makes the tests fail to **compile**. See `packages/client/src/integration.test.ts`.
 
-## Infra integration tests (real workerd — CI only)
+## Infra integration tests (real Postgres)
 
-To exercise the real adapters (D1 via Drizzle), run the Worker in Cloudflare's runtime via `@cloudflare/vitest-pool-workers` and drive it through the same client. **`workerd` does not run on the macOS 12 dev box** — run these in CI or on a newer machine. Deployment to Cloudflare's edge is unaffected. Seed/clean with unique names (`` `t-${Date.now()}` ``).
+To exercise the real adapters (Postgres via Drizzle), point `PgTargetRepository` at a throwaway Postgres (local Docker or a CI service container) and drive it through the same client. Unlike the old Workers/workerd setup, this runs on plain Node — **so it works on the macOS 12 dev box too**. Run the migrations against the test DB first; seed/clean with unique names (`` `t-${Date.now()}` ``) or a per-run schema/transaction.
 
 ## E2E (later)
 

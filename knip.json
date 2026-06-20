@@ -4,7 +4,8 @@
     "better-auth",
     "drizzle-orm",
     "drizzle-kit",
-    "@cloudflare/vitest-pool-workers",
+    "pg",
+    "@types/pg",
     "@testing-library/react",
     "@mbti/client"
   ]
