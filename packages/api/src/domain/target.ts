@@ -6,6 +6,6 @@ import type { CreateTargetInput, Target } from "../shared";
  * Adapters (D1 today, anything tomorrow) implement it.
  */
 export interface TargetRepository {
-  list(): Promise<Target[]>;
-  create(input: CreateTargetInput): Promise<Target>;
+  list(userId: string): Promise<Target[]>;
+  create(userId: string, input: CreateTargetInput): Promise<Target>;
 }

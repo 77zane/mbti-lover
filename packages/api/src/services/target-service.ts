@@ -5,11 +5,11 @@ import type { CreateTargetInput, Target } from "../shared";
 export class TargetService {
   constructor(private readonly repo: TargetRepository) {}
 
-  list(): Promise<Target[]> {
-    return this.repo.list();
+  list(userId: string): Promise<Target[]> {
+    return this.repo.list(userId);
   }
 
-  create(input: CreateTargetInput): Promise<Target> {
-    return this.repo.create(input);
+  create(userId: string, input: CreateTargetInput): Promise<Target> {
+    return this.repo.create(userId, input);
   }
 }

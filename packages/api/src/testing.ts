@@ -1,3 +1,4 @@
-// Test-facing entry: in-memory adapters that let consumers (e.g. @mbti/client's
-// integration tests) build a fully working app via DI without D1 or workerd.
+// Test-facing entry: fakes that let consumers (e.g. @mbti/client's integration
+// tests) build a fully working app via DI without a database or Better Auth.
+export { FakeAuth } from "./adapters/auth/fake-auth";
 export { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";

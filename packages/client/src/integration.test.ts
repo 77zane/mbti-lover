@@ -1,17 +1,20 @@
 import { createApp } from "@mbti/api/app";
-import { InMemoryTargetRepository } from "@mbti/api/testing";
+import { FakeAuth, InMemoryTargetRepository } from "@mbti/api/testing";
 import { describe, expect, it } from "vitest";
 import { createClient } from "./index";
 
 /**
- * Integration test: DI-inject an in-memory repository into the real app, then drive
- * it through the SAME typed client the frontend uses — point the client's fetch at
- * the in-memory app. Exercises HTTP → validation → routes → service → repo, in node,
- * no D1 and no workerd.
+ * Integration test: DI-inject in-memory + fake-auth adapters into the real app, then
+ * drive it through the SAME typed client the frontend uses — point the client's fetch
+ * at the in-memory app. Exercises HTTP → validation → requireAuth → routes → service →
+ * repo, in node, with no database and no Better Auth.
  */
-describe("targets API — integration via @mbti/client + DI in-memory repo", () => {
-  function setup() {
-    const app = createApp({ targetRepo: new InMemoryTargetRepository() });
+describe("targets API — integration via @mbti/client + DI fakes", () => {
+  function setup(userId: string | null = "u1") {
+    const app = createApp({
+      targetRepo: new InMemoryTargetRepository(),
+      auth: new FakeAuth(userId ? { userId } : null),
+    });
     return createClient({
       baseUrl: "http://test.local",
       fetch: async (input, init) => app.request(input, init),
@@ -37,5 +40,11 @@ describe("targets API — integration via @mbti/client + DI in-memory repo", () 
     await expect(
       client.targets.create({ nickname: "小李", mbti: "XXXX" as never }),
     ).rejects.toBeDefined();
+  });
+
+  it("rejects an anonymous caller with a 401", async () => {
+    const client = setup(null);
+
+    await expect(client.targets.list()).rejects.toMatchObject({ status: 401 });
   });
 });

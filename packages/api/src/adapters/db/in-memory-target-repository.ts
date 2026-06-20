@@ -3,23 +3,24 @@ import type { CreateTargetInput, Target } from "../../shared";
 
 /**
  * In-memory implementation of the TargetRepository port.
- * Used for DI-based integration tests (no D1, no workerd) and local dev.
+ * Used for DI-based integration tests (no database) and local dev.
+ * Targets are scoped per user, mirroring how the real store will key on userId.
  */
 export class InMemoryTargetRepository implements TargetRepository {
-  private readonly items: Target[] = [];
+  private readonly items: Array<{ userId: string; target: Target }> = [];
 
-  list(): Promise<Target[]> {
-    return Promise.resolve([...this.items]);
+  list(userId: string): Promise<Target[]> {
+    return Promise.resolve(this.items.filter((i) => i.userId === userId).map((i) => i.target));
   }
 
-  create(input: CreateTargetInput): Promise<Target> {
+  create(userId: string, input: CreateTargetInput): Promise<Target> {
     const target: Target = {
-      id: `t${this.items.length + 1}`,
+      id: crypto.randomUUID(),
       stage: "acquaintance",
       createdAt: new Date().toISOString(),
       ...input,
     };
-    this.items.push(target);
+    this.items.push({ userId, target });
     return Promise.resolve(target);
   }
 }
