@@ -44,6 +44,11 @@ export function createClient(options: ClientOptions) {
         if (!res.ok) throw new ApiError(res.status);
         return res.json();
       },
+      async report(id: string) {
+        const res = await client.api.targets[":id"].report.$post({ param: { id } });
+        if (!res.ok) throw new ApiError(res.status);
+        return res.json();
+      },
     },
     profile: {
       async get() {

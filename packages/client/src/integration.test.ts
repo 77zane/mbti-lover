@@ -1,6 +1,7 @@
 import { createApp } from "@mbti/api/app";
 import {
   FakeAuth,
+  FakeLLM,
   InMemoryTargetRepository,
   InMemoryUserProfileRepository,
 } from "@mbti/api/testing";
@@ -19,6 +20,7 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
       targetRepo: new InMemoryTargetRepository(),
       userProfileRepo: new InMemoryUserProfileRepository(),
       auth: new FakeAuth(userId ? { userId } : null),
+      llm: new FakeLLM("REPORT_OK"),
     });
     return createClient({
       baseUrl: "http://test.local",
@@ -70,5 +72,28 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     const updated = await client.profile.set({ mbti: "INTJ" });
     expect(updated.mbti).toBe("INTJ");
     expect((await client.profile.get()).mbti).toBe("INTJ");
+  });
+
+  it("generates a compatibility report for an owned target", async () => {
+    const client = setup();
+    await client.profile.set({ mbti: "INTJ" });
+    const target = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
+
+    const { report } = await client.targets.report(target.id);
+    expect(report).toBe("REPORT_OK"); // the FakeLLM's canned reply
+  });
+
+  it("rejects a report when the user hasn't set their own MBTI (400)", async () => {
+    const client = setup();
+    const target = await client.targets.create({ nickname: "小蓝", mbti: "INTJ" });
+
+    await expect(client.targets.report(target.id)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("rejects a report for an unknown target (404)", async () => {
+    const client = setup();
+    await client.profile.set({ mbti: "INTJ" });
+
+    await expect(client.targets.report("does-not-exist")).rejects.toMatchObject({ status: 404 });
   });
 });

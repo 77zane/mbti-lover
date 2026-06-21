@@ -13,6 +13,11 @@ export class InMemoryTargetRepository implements TargetRepository {
     return Promise.resolve(this.items.filter((i) => i.userId === userId).map((i) => i.target));
   }
 
+  get(userId: string, id: string): Promise<Target | null> {
+    const found = this.items.find((i) => i.userId === userId && i.target.id === id);
+    return Promise.resolve(found?.target ?? null);
+  }
+
   create(userId: string, input: CreateTargetInput): Promise<Target> {
     const target: Target = {
       id: crypto.randomUUID(),

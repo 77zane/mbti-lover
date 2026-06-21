@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { TargetRepository } from "../../domain/target";
 import type { CreateTargetInput, Mbti, RelationshipStage, Target } from "../../shared";
@@ -27,6 +27,14 @@ export class PgTargetRepository implements TargetRepository {
   async list(userId: string): Promise<Target[]> {
     const rows = await this.db.select().from(targets).where(eq(targets.userId, userId));
     return rows.map(toTarget);
+  }
+
+  async get(userId: string, id: string): Promise<Target | null> {
+    const [row] = await this.db
+      .select()
+      .from(targets)
+      .where(and(eq(targets.userId, userId), eq(targets.id, id)));
+    return row ? toTarget(row) : null;
   }
 
   async create(userId: string, input: CreateTargetInput): Promise<Target> {

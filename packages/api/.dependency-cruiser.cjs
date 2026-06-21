@@ -29,6 +29,13 @@ module.exports = {
       from: { path: "^src/routes/" },
       to: { path: "^src/adapters/" },
     },
+    {
+      name: "prompts-are-pure",
+      comment: "prompts are pure business knowledge — no services/adapters/routes",
+      severity: "error",
+      from: { path: "^src/prompts/" },
+      to: { path: "^src/(services|adapters|routes)/" },
+    },
   ],
   options: {
     tsConfig: { fileName: "tsconfig.json" },

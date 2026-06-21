@@ -6,6 +6,7 @@ import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { FakeEmail } from "./adapters/email/fake-email";
+import { FakeLLM } from "./adapters/llm/fake-llm";
 import { createApp } from "./app";
 
 /**
@@ -44,6 +45,7 @@ describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", (
       targetRepo: new PgTargetRepository(db),
       userProfileRepo: new PgUserProfileRepository(db),
       auth,
+      llm: new FakeLLM(),
     });
   });
 

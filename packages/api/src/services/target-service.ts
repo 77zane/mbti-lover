@@ -9,6 +9,10 @@ export class TargetService {
     return this.repo.list(userId);
   }
 
+  get(userId: string, id: string): Promise<Target | null> {
+    return this.repo.get(userId, id);
+  }
+
   create(userId: string, input: CreateTargetInput): Promise<Target> {
     return this.repo.create(userId, input);
   }

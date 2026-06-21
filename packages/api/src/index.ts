@@ -10,8 +10,11 @@ import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { ConsoleEmail } from "./adapters/email/console-email";
 import { SmtpEmail } from "./adapters/email/smtp-email";
+import { FakeLLM } from "./adapters/llm/fake-llm";
+import { OpenAICompatibleLLM } from "./adapters/llm/openai-compatible-llm";
 import { type AppDeps, createApp } from "./app";
 import type { EmailPort } from "./domain/email";
+import type { LLMPort } from "./domain/llm";
 
 export type { AppType } from "./app";
 
@@ -31,6 +34,20 @@ function buildEmail(): EmailPort {
   }
   console.warn("SMTP not configured — using ConsoleEmail (dev, emails are logged not sent)");
   return new ConsoleEmail();
+}
+
+/** Real OpenAI-compatible LLM when configured, else a fake (canned text, no key). */
+function buildLLM(): LLMPort {
+  const { LLM_BASE_URL, LLM_API_KEY, LLM_MODEL } = process.env;
+  if (LLM_BASE_URL && LLM_API_KEY && LLM_MODEL) {
+    return new OpenAICompatibleLLM({
+      baseURL: LLM_BASE_URL,
+      apiKey: LLM_API_KEY,
+      model: LLM_MODEL,
+    });
+  }
+  console.warn("LLM not configured — using FakeLLM (canned text)");
+  return new FakeLLM();
 }
 
 /**
@@ -55,6 +72,7 @@ function buildDeps(): AppDeps {
       targetRepo: new PgTargetRepository(db),
       userProfileRepo: new PgUserProfileRepository(db),
       auth,
+      llm: buildLLM(),
     };
   }
   console.warn("DATABASE_URL not set — using in-memory store + dev user (not persisted)");
@@ -62,6 +80,7 @@ function buildDeps(): AppDeps {
     targetRepo: new InMemoryTargetRepository(),
     userProfileRepo: new InMemoryUserProfileRepository(),
     auth: new FakeAuth({ userId: "dev" }),
+    llm: buildLLM(),
   };
 }
 
