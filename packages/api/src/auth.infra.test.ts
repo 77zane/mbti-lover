@@ -1,0 +1,106 @@
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
+import { PgTargetRepository } from "./adapters/db/pg-target-repository";
+import { FakeEmail } from "./adapters/email/fake-email";
+import { createApp } from "./app";
+
+/**
+ * Infra-integration test: the REAL Better Auth + Postgres adapters, with only email
+ * faked (FakeEmail captures the verification link in memory — NO real mail is sent).
+ * Exercises the full journey register → verify → login → per-user scoped targets.
+ *
+ * Needs a reachable Postgres: set TEST_DATABASE_URL (point it at a throwaway DB).
+ * Without it the suite is skipped, so the default `pnpm test` stays green with no DB.
+ * Migrations are applied automatically; the one user it creates is removed afterwards.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", () => {
+  let pool: Pool;
+  let app: ReturnType<typeof createApp>;
+  let fakeEmail: FakeEmail;
+  const email = `t-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  const password = "secret12345";
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: TEST_DATABASE_URL });
+    const db: NodePgDatabase = drizzle(pool);
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    fakeEmail = new FakeEmail();
+    const auth = new BetterAuthAuth(
+      createBetterAuth(db, {
+        secret: "test-secret-test-secret-test-secret-1234",
+        baseURL: "http://localhost",
+        email: fakeEmail,
+        requireEmailVerification: true,
+      }),
+    );
+    app = createApp({ targetRepo: new PgTargetRepository(db), auth });
+  });
+
+  afterAll(async () => {
+    // Cascade removes this user's account/session/targets too.
+    await pool.query('DELETE FROM "user" WHERE email = $1', [email]);
+    await pool.end();
+  });
+
+  const json = (body: unknown, cookie?: string) => ({
+    method: "POST",
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+
+  it("register → verify via emailed link → login → scoped targets; anonymous is 401", async () => {
+    // Register: verification required, so no session yet and a mail is "sent".
+    const signUp = await app.request(
+      "/api/auth/sign-up/email",
+      json({ name: "测试", email, password }),
+    );
+    expect(signUp.status).toBe(200);
+    const signUpBody = (await signUp.json()) as {
+      token: string | null;
+      user: { emailVerified: boolean };
+    };
+    expect(signUpBody.user.emailVerified).toBe(false);
+    expect(signUpBody.token).toBeNull();
+
+    // The verification mail was captured, not sent — pull the link out of it.
+    expect(fakeEmail.sent).toHaveLength(1);
+    expect(fakeEmail.sent[0]?.to).toBe(email);
+    const url = fakeEmail.sent[0]?.body.match(/https?:\/\/\S+/)?.[0];
+    expect(url, "verification URL present in email body").toBeDefined();
+
+    // Visiting the link marks the email verified (server-side; it then redirects).
+    const verify = await app.request(url as string);
+    expect([200, 302]).toContain(verify.status);
+
+    // Login now succeeds and sets a session cookie.
+    const signIn = await app.request("/api/auth/sign-in/email", json({ email, password }));
+    expect(signIn.status).toBe(200);
+    const setCookies = signIn.headers.getSetCookie?.() ?? [signIn.headers.get("set-cookie") ?? ""];
+    const cookie = setCookies
+      .map((c) => c.split(";")[0])
+      .filter(Boolean)
+      .join("; ");
+    expect(cookie).toBeTruthy();
+
+    // Authenticated: create + list, scoped to this user.
+    const create = await app.request(
+      "/api/targets",
+      json({ nickname: "小红", mbti: "ENFP" }, cookie),
+    );
+    expect(create.status).toBe(201);
+
+    const list = await app.request("/api/targets", { headers: { cookie } });
+    expect(list.status).toBe(200);
+    expect((await list.json()) as unknown[]).toHaveLength(1);
+
+    // Anonymous request is rejected.
+    const anon = await app.request("/api/targets");
+    expect(anon.status).toBe(401);
+  });
+});

@@ -53,7 +53,16 @@ These live in `packages/client` (the client is the driver). Type safety comes fr
 
 ## Infra integration tests (real Postgres)
 
-To exercise the real adapters (Postgres via Drizzle), point `PgTargetRepository` at a throwaway Postgres (local Docker or a CI service container) and drive it through the same client. Unlike the old Workers/workerd setup, this runs on plain Node — **so it works on the macOS 12 dev box too**. Run the migrations against the test DB first; seed/clean with unique names (`` `t-${Date.now()}` ``) or a per-run schema/transaction.
+To exercise the real adapters (Postgres via Drizzle, Better Auth), point them at a throwaway Postgres and drive the real app. Unlike the old Workers/workerd setup, this runs on plain Node — **so it works on the macOS 12 dev box too**. Email is still faked here (`FakeEmail` captures the verification link in memory — never send real mail from a test).
+
+`packages/api/src/auth.infra.test.ts` is the reference: it applies migrations, wires real Better Auth + `PgTargetRepository` + `FakeEmail`, and runs register → verify (via the captured link) → login → per-user scoped targets. It's gated on `TEST_DATABASE_URL` (skipped when unset, so the default `pnpm test` stays green with no DB) and removes the user it creates. Run it with:
+
+```bash
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/mbti_test \
+  pnpm --filter @mbti/api exec vitest run src/auth.infra.test.ts
+```
+
+Seed/clean with unique names (`` `t-${Date.now()}` ``) or a per-run schema/transaction.
 
 ## E2E (later)
 
