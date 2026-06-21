@@ -27,8 +27,8 @@ describe.skipIf(!configured)("LLM — real OpenAI-compatible call", () => {
       model: LLM_MODEL as string,
     });
     let out = "";
-    for await (const delta of llm.stream([{ role: "user", content: "用一句话回复:你好" }])) {
-      out += delta;
+    for await (const chunk of llm.stream([{ role: "user", content: "用一句话回复:你好" }])) {
+      if (chunk.type === "text") out += chunk.text;
     }
     expect(out.trim().length).toBeGreaterThan(0);
   }, 30_000);

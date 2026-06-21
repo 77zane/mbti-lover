@@ -45,19 +45,26 @@ export const targetRoutes = new Hono<AppEnv>()
     const selfMbti = profile.mbti;
     const { content } = c.req.valid("json");
 
-    // SSE: each event is one JSON line — {delta} repeated, then {done}; {error} on failure.
+    // SSE events (one JSON each): {reasoning} (thinking) / {delta} (answer) repeated,
+    // then {done}; {error} on real failure. Client disconnect aborts upstream via the
+    // request signal — the partial reply is persisted by ChatService.
     return streamSSE(c, async (stream) => {
       try {
-        for await (const delta of c.var.chatService.streamReply({
-          target,
-          selfMbti,
-          content,
-        })) {
-          await stream.writeSSE({ data: JSON.stringify({ delta }) });
+        for await (const chunk of c.var.chatService.streamReply(
+          { target, selfMbti, content },
+          c.req.raw.signal,
+        )) {
+          const event =
+            chunk.type === "reasoning" ? { reasoning: chunk.text } : { delta: chunk.text };
+          await stream.writeSSE({ data: JSON.stringify(event) });
         }
         await stream.writeSSE({ data: JSON.stringify({ done: true }) });
       } catch {
-        await stream.writeSSE({ data: JSON.stringify({ error: "generation failed" }) });
+        if (!c.req.raw.signal.aborted) {
+          await stream
+            .writeSSE({ data: JSON.stringify({ error: "generation failed" }) })
+            .catch(() => {});
+        }
       }
     });
   });

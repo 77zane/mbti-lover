@@ -1,4 +1,4 @@
-import type { LLMPort } from "../domain/llm";
+import type { LLMPort, LLMStreamChunk } from "../domain/llm";
 import type { MessageRepository } from "../domain/message";
 import { buildChatAdvicePrompt } from "../prompts/chat-advice";
 import type { Mbti, Message, Target } from "../shared";
@@ -17,11 +17,10 @@ export class ChatService {
     return this.messages.listByTarget(targetId);
   }
 
-  async *streamReply(input: {
-    target: Target;
-    selfMbti: Mbti;
-    content: string;
-  }): AsyncIterable<string> {
+  async *streamReply(
+    input: { target: Target; selfMbti: Mbti; content: string },
+    signal?: AbortSignal,
+  ): AsyncIterable<LLMStreamChunk> {
     await this.messages.append(input.target.id, "user", input.content);
     const history = await this.messages.listByTarget(input.target.id);
     const prompt = buildChatAdvicePrompt({
@@ -31,11 +30,16 @@ export class ChatService {
       history,
     });
 
+    // Accumulate only the answer text. `finally` runs even on abort (consumer stops
+    // iterating → generator.return()), so a partial reply is still persisted.
     let full = "";
-    for await (const delta of this.llm.stream(prompt)) {
-      full += delta;
-      yield delta;
+    try {
+      for await (const chunk of this.llm.stream(prompt, signal)) {
+        if (chunk.type === "text") full += chunk.text;
+        yield chunk;
+      }
+    } finally {
+      if (full.length > 0) await this.messages.append(input.target.id, "assistant", full);
     }
-    await this.messages.append(input.target.id, "assistant", full);
   }
 }

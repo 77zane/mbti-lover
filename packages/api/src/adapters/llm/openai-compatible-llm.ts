@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import type { LLMMessage, LLMPort } from "../../domain/llm";
+import type { LLMMessage, LLMPort, LLMStreamChunk } from "../../domain/llm";
 
 interface OpenAICompatibleLLMOpts {
   baseURL: string;
@@ -33,15 +33,22 @@ export class OpenAICompatibleLLM implements LLMPort {
     return res.choices[0]?.message?.content ?? "";
   }
 
-  async *stream(messages: LLMMessage[]): AsyncIterable<string> {
-    const stream = await this.client.chat.completions.create({
-      model: this.opts.model,
-      messages: messages as ChatCompletionMessageParam[],
-      stream: true,
-    });
+  async *stream(messages: LLMMessage[], signal?: AbortSignal): AsyncIterable<LLMStreamChunk> {
+    const stream = await this.client.chat.completions.create(
+      {
+        model: this.opts.model,
+        messages: messages as ChatCompletionMessageParam[],
+        stream: true,
+      },
+      { signal },
+    );
     for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content;
-      if (delta) yield delta;
+      // reasoning_content is a provider extension (DeepSeek) not in the SDK types.
+      const delta = chunk.choices[0]?.delta as
+        | { content?: string | null; reasoning_content?: string | null }
+        | undefined;
+      if (delta?.reasoning_content) yield { type: "reasoning", text: delta.reasoning_content };
+      if (delta?.content) yield { type: "text", text: delta.content };
     }
   }
 }

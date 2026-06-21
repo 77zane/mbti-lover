@@ -57,14 +57,21 @@ export function createClient(options: ClientOptions) {
       },
       /**
        * Streaming companion chat. Dedicated method (not hc): POSTs the message and
-       * yields assistant text deltas as they arrive over SSE.
+       * yields chunks over SSE — `reasoning` (the model's thinking) and `text` (the
+       * answer). Pass `signal` (AbortController) to interrupt: aborting closes the
+       * connection, which cancels the upstream generation on the server.
        */
-      async *chatStream(id: string, content: string): AsyncIterable<string> {
+      async *chatStream(
+        id: string,
+        content: string,
+        opts?: { signal?: AbortSignal },
+      ): AsyncIterable<{ type: "reasoning" | "text"; text: string }> {
         const res = await doFetch(`${options.baseUrl}/api/targets/${id}/chat`, {
           method: "POST",
           headers: { "content-type": "application/json" },
           credentials: "include",
           body: JSON.stringify({ content }),
+          signal: opts?.signal,
         });
         if (!res.ok || !res.body) throw new ApiError(res.status);
 
@@ -87,13 +94,16 @@ export function createClient(options: ClientOptions) {
               .join("\n");
             if (!data) continue;
             const payload = JSON.parse(data) as {
+              reasoning?: string;
               delta?: string;
               done?: boolean;
               error?: string;
             };
             if (payload.error) throw new ApiError(500);
             if (payload.done) return;
-            if (typeof payload.delta === "string") yield payload.delta;
+            if (typeof payload.reasoning === "string")
+              yield { type: "reasoning", text: payload.reasoning };
+            if (typeof payload.delta === "string") yield { type: "text", text: payload.delta };
           }
         }
       },

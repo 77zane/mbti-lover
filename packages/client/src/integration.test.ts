@@ -104,11 +104,14 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     await client.profile.set({ mbti: "INTJ" });
     const target = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
 
+    let reasoningSeen = false;
     let out = "";
-    for await (const delta of client.targets.chatStream(target.id, "在吗?")) {
-      out += delta;
+    for await (const chunk of client.targets.chatStream(target.id, "在吗?")) {
+      if (chunk.type === "reasoning") reasoningSeen = true;
+      else out += chunk.text;
     }
-    expect(out).toBe("REPORT_OK"); // FakeLLM reply, reassembled from streamed chunks
+    expect(reasoningSeen).toBe(true); // thinking is streamed separately
+    expect(out).toBe("REPORT_OK"); // answer text, reassembled from streamed chunks
 
     const history = await client.targets.messages(target.id);
     expect(history.map((m) => m.role)).toEqual(["user", "assistant"]);

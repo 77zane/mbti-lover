@@ -1,4 +1,4 @@
-import type { LLMMessage, LLMPort } from "../../domain/llm";
+import type { LLMMessage, LLMPort, LLMStreamChunk } from "../../domain/llm";
 
 /**
  * In-memory LLM for tests/dev: returns canned text (no network, no API key) and
@@ -14,11 +14,12 @@ export class FakeLLM implements LLMPort {
     return Promise.resolve(this.reply);
   }
 
-  async *stream(messages: LLMMessage[]): AsyncIterable<string> {
+  async *stream(messages: LLMMessage[], _signal?: AbortSignal): AsyncIterable<LLMStreamChunk> {
     this.lastMessages = messages;
-    // Emit in two chunks so consumers exercise the streaming/concatenation path.
+    // A reasoning chunk then the reply in two text chunks — exercises both paths.
+    yield { type: "reasoning", text: "（思考中）" };
     const mid = Math.ceil(this.reply.length / 2);
-    yield this.reply.slice(0, mid);
-    yield this.reply.slice(mid);
+    yield { type: "text", text: this.reply.slice(0, mid) };
+    yield { type: "text", text: this.reply.slice(mid) };
   }
 }
