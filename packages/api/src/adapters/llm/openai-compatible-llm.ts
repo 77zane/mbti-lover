@@ -16,7 +16,13 @@ export class OpenAICompatibleLLM implements LLMPort {
   private readonly client: OpenAI;
 
   constructor(private readonly opts: OpenAICompatibleLLMOpts) {
-    this.client = new OpenAI({ baseURL: opts.baseURL, apiKey: opts.apiKey });
+    // Use Node's global fetch: the SDK's default keep-alive agent triggers
+    // "Premature close" against some gateways (e.g. opencode zen); global fetch doesn't.
+    this.client = new OpenAI({
+      baseURL: opts.baseURL,
+      apiKey: opts.apiKey,
+      fetch: globalThis.fetch,
+    });
   }
 
   async complete(messages: LLMMessage[]): Promise<string> {
