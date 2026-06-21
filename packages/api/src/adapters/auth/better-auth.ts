@@ -34,7 +34,7 @@ export function createBetterAuth(db: NodePgDatabase, opts: BetterAuthOpts) {
         await opts.email.send({
           to: user.email,
           subject: "验证你的邮箱 · MBTI 恋爱大师",
-          body: `点击链接完成邮箱验证:${url}`,
+          body: `你好,请点击以下链接完成邮箱验证(链接一段时间后失效):\n\n${url}\n\n如果这不是你本人的操作,请忽略此邮件。`,
         });
       },
     },
