@@ -1,5 +1,13 @@
 export { MBTI_TYPES, type Mbti, mbtiSchema } from "./mbti";
 export {
+  type ChatMessageInput,
+  chatMessageSchema,
+  type Message,
+  type MessageRole,
+  messageRoleSchema,
+  messageSchema,
+} from "./schemas/message";
+export {
   type CreateTargetInput,
   createTargetSchema,
   type RelationshipStage,

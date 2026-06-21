@@ -27,6 +27,7 @@ export class ApiError extends Error {
 
 export function createClient(options: ClientOptions) {
   const client = hc<AppType>(options.baseUrl, options.fetch ? { fetch: options.fetch } : undefined);
+  const doFetch = options.fetch ?? globalThis.fetch;
   const authClient = createAuthClient({
     baseURL: options.baseUrl,
     ...(options.fetch ? { fetchOptions: { customFetchImpl: options.fetch } } : {}),
@@ -48,6 +49,53 @@ export function createClient(options: ClientOptions) {
         const res = await client.api.targets[":id"].report.$post({ param: { id } });
         if (!res.ok) throw new ApiError(res.status);
         return res.json();
+      },
+      async messages(id: string) {
+        const res = await client.api.targets[":id"].messages.$get({ param: { id } });
+        if (!res.ok) throw new ApiError(res.status);
+        return res.json();
+      },
+      /**
+       * Streaming companion chat. Dedicated method (not hc): POSTs the message and
+       * yields assistant text deltas as they arrive over SSE.
+       */
+      async *chatStream(id: string, content: string): AsyncIterable<string> {
+        const res = await doFetch(`${options.baseUrl}/api/targets/${id}/chat`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ content }),
+        });
+        if (!res.ok || !res.body) throw new ApiError(res.status);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          while (true) {
+            const sep = buffer.indexOf("\n\n");
+            if (sep === -1) break;
+            const event = buffer.slice(0, sep);
+            buffer = buffer.slice(sep + 2);
+            const data = event
+              .split("\n")
+              .filter((line) => line.startsWith("data:"))
+              .map((line) => line.slice(5).trim())
+              .join("\n");
+            if (!data) continue;
+            const payload = JSON.parse(data) as {
+              delta?: string;
+              done?: boolean;
+              error?: string;
+            };
+            if (payload.error) throw new ApiError(500);
+            if (payload.done) return;
+            if (typeof payload.delta === "string") yield payload.delta;
+          }
+        }
       },
     },
     profile: {

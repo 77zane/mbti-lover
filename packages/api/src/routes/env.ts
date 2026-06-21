@@ -1,4 +1,5 @@
 import type { Session } from "../domain/auth";
+import type { ChatService } from "../services/chat-service";
 import type { ReportService } from "../services/report-service";
 import type { TargetService } from "../services/target-service";
 import type { UserProfileService } from "../services/user-profile-service";
@@ -13,6 +14,7 @@ export type AppEnv = {
     targetService: TargetService;
     userProfileService: UserProfileService;
     reportService: ReportService;
+    chatService: ChatService;
     user: Session | null;
   };
 };

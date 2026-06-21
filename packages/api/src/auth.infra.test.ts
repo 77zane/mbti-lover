@@ -3,6 +3,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
+import { PgMessageRepository } from "./adapters/db/pg-message-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { FakeEmail } from "./adapters/email/fake-email";
@@ -44,6 +45,7 @@ describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", (
     app = createApp({
       targetRepo: new PgTargetRepository(db),
       userProfileRepo: new PgUserProfileRepository(db),
+      messageRepo: new PgMessageRepository(db),
       auth,
       llm: new FakeLLM(),
     });

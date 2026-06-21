@@ -4,8 +4,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
 import { FakeAuth } from "./adapters/auth/fake-auth";
+import { InMemoryMessageRepository } from "./adapters/db/in-memory-message-repository";
 import { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
 import { InMemoryUserProfileRepository } from "./adapters/db/in-memory-user-profile-repository";
+import { PgMessageRepository } from "./adapters/db/pg-message-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { ConsoleEmail } from "./adapters/email/console-email";
@@ -71,6 +73,7 @@ function buildDeps(): AppDeps {
     return {
       targetRepo: new PgTargetRepository(db),
       userProfileRepo: new PgUserProfileRepository(db),
+      messageRepo: new PgMessageRepository(db),
       auth,
       llm: buildLLM(),
     };
@@ -79,6 +82,7 @@ function buildDeps(): AppDeps {
   return {
     targetRepo: new InMemoryTargetRepository(),
     userProfileRepo: new InMemoryUserProfileRepository(),
+    messageRepo: new InMemoryMessageRepository(),
     auth: new FakeAuth({ userId: "dev" }),
     llm: buildLLM(),
   };

@@ -15,6 +15,13 @@
       "when": 1782002779623,
       "tag": "0001_perpetual_hemingway",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1782026848417,
+      "tag": "0002_lean_stark_industries",
+      "breakpoints": true
     }
   ]
 }

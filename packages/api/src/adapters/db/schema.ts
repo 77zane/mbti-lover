@@ -88,3 +88,17 @@ export const targets = pgTable(
   },
   (t) => [index("targets_user_id_idx").on(t.userId)],
 );
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    targetId: text("target_id")
+      .notNull()
+      .references(() => targets.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", ts).notNull().defaultNow(),
+  },
+  (t) => [index("messages_target_id_idx").on(t.targetId)],
+);

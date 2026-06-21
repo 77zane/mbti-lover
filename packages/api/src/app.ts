@@ -1,11 +1,13 @@
 import { Hono } from "hono";
 import type { AuthPort } from "./domain/auth";
 import type { LLMPort } from "./domain/llm";
+import type { MessageRepository } from "./domain/message";
 import type { TargetRepository } from "./domain/target";
 import type { UserProfileRepository } from "./domain/user-profile";
 import type { AppEnv } from "./routes/env";
 import { profileRoutes } from "./routes/profile";
 import { targetRoutes } from "./routes/targets";
+import { ChatService } from "./services/chat-service";
 import { ReportService } from "./services/report-service";
 import { TargetService } from "./services/target-service";
 import { UserProfileService } from "./services/user-profile-service";
@@ -17,6 +19,7 @@ import { UserProfileService } from "./services/user-profile-service";
 export interface AppDeps {
   targetRepo: TargetRepository;
   userProfileRepo: UserProfileRepository;
+  messageRepo: MessageRepository;
   auth: AuthPort;
   llm: LLMPort;
 }
@@ -33,6 +36,7 @@ export function createApp(deps: AppDeps) {
     c.set("targetService", new TargetService(deps.targetRepo));
     c.set("userProfileService", new UserProfileService(deps.userProfileRepo));
     c.set("reportService", new ReportService(deps.llm));
+    c.set("chatService", new ChatService(deps.messageRepo, deps.llm));
     c.set("user", await deps.auth.getSession(c.req.raw));
     await next();
   });

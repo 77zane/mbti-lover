@@ -2,6 +2,7 @@ import { createApp } from "@mbti/api/app";
 import {
   FakeAuth,
   FakeLLM,
+  InMemoryMessageRepository,
   InMemoryTargetRepository,
   InMemoryUserProfileRepository,
 } from "@mbti/api/testing";
@@ -19,6 +20,7 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     const app = createApp({
       targetRepo: new InMemoryTargetRepository(),
       userProfileRepo: new InMemoryUserProfileRepository(),
+      messageRepo: new InMemoryMessageRepository(),
       auth: new FakeAuth(userId ? { userId } : null),
       llm: new FakeLLM("REPORT_OK"),
     });
@@ -95,5 +97,22 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     await client.profile.set({ mbti: "INTJ" });
 
     await expect(client.targets.report("does-not-exist")).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("streams a chat reply and persists the conversation", async () => {
+    const client = setup();
+    await client.profile.set({ mbti: "INTJ" });
+    const target = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
+
+    let out = "";
+    for await (const delta of client.targets.chatStream(target.id, "在吗?")) {
+      out += delta;
+    }
+    expect(out).toBe("REPORT_OK"); // FakeLLM reply, reassembled from streamed chunks
+
+    const history = await client.targets.messages(target.id);
+    expect(history.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(history[0]?.content).toBe("在吗?");
+    expect(history[1]?.content).toBe("REPORT_OK");
   });
 });
