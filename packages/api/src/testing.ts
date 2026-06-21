@@ -2,4 +2,5 @@
 // tests) build a fully working app via DI without a database or Better Auth.
 export { FakeAuth } from "./adapters/auth/fake-auth";
 export { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
+export { InMemoryUserProfileRepository } from "./adapters/db/in-memory-user-profile-repository";
 export { FakeEmail } from "./adapters/email/fake-email";

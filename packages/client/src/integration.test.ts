@@ -1,5 +1,9 @@
 import { createApp } from "@mbti/api/app";
-import { FakeAuth, InMemoryTargetRepository } from "@mbti/api/testing";
+import {
+  FakeAuth,
+  InMemoryTargetRepository,
+  InMemoryUserProfileRepository,
+} from "@mbti/api/testing";
 import { describe, expect, it } from "vitest";
 import { ApiError, createClient } from "./index";
 
@@ -13,6 +17,7 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
   function setup(userId: string | null = "u1") {
     const app = createApp({
       targetRepo: new InMemoryTargetRepository(),
+      userProfileRepo: new InMemoryUserProfileRepository(),
       auth: new FakeAuth(userId ? { userId } : null),
     });
     return createClient({
@@ -56,5 +61,14 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     await expect(
       client.auth.signIn({ email: "a@b.com", password: "secret123" }),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("sets and reads back the current user's MBTI profile", async () => {
+    const client = setup();
+
+    expect((await client.profile.get()).mbti).toBeNull();
+    const updated = await client.profile.set({ mbti: "INTJ" });
+    expect(updated.mbti).toBe("INTJ");
+    expect((await client.profile.get()).mbti).toBe("INTJ");
   });
 });

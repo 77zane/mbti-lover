@@ -1,9 +1,12 @@
 import { Hono } from "hono";
 import type { AuthPort } from "./domain/auth";
 import type { TargetRepository } from "./domain/target";
+import type { UserProfileRepository } from "./domain/user-profile";
 import type { AppEnv } from "./routes/env";
+import { profileRoutes } from "./routes/profile";
 import { targetRoutes } from "./routes/targets";
 import { TargetService } from "./services/target-service";
+import { UserProfileService } from "./services/user-profile-service";
 
 /**
  * The set of adapters the app needs — injected, never hardcoded.
@@ -11,6 +14,7 @@ import { TargetService } from "./services/target-service";
  */
 export interface AppDeps {
   targetRepo: TargetRepository;
+  userProfileRepo: UserProfileRepository;
   auth: AuthPort;
 }
 
@@ -24,6 +28,7 @@ export function createApp(deps: AppDeps) {
 
   app.use("*", async (c, next) => {
     c.set("targetService", new TargetService(deps.targetRepo));
+    c.set("userProfileService", new UserProfileService(deps.userProfileRepo));
     c.set("user", await deps.auth.getSession(c.req.raw));
     await next();
   });
@@ -31,7 +36,7 @@ export function createApp(deps: AppDeps) {
   // The auth provider serves its own sign-up/in/out routes under /api/auth/*.
   app.on(["GET", "POST"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw));
 
-  return app.route("/api/targets", targetRoutes);
+  return app.route("/api/targets", targetRoutes).route("/api/profile", profileRoutes);
 }
 
 export type AppType = ReturnType<typeof createApp>;

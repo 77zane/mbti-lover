@@ -7,3 +7,9 @@ export {
   type Target,
   targetSchema,
 } from "./schemas/target";
+export {
+  type SetUserProfileInput,
+  setUserProfileSchema,
+  type UserProfile,
+  userProfileSchema,
+} from "./schemas/user-profile";

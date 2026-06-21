@@ -1,5 +1,5 @@
 import type { AppType } from "@mbti/api/app";
-import type { CreateTargetInput } from "@mbti/api/shared";
+import type { CreateTargetInput, SetUserProfileInput } from "@mbti/api/shared";
 import { createAuthClient } from "better-auth/client";
 import { hc } from "hono/client";
 
@@ -41,6 +41,18 @@ export function createClient(options: ClientOptions) {
       },
       async create(input: CreateTargetInput) {
         const res = await client.api.targets.$post({ json: input });
+        if (!res.ok) throw new ApiError(res.status);
+        return res.json();
+      },
+    },
+    profile: {
+      async get() {
+        const res = await client.api.profile.$get();
+        if (!res.ok) throw new ApiError(res.status);
+        return res.json();
+      },
+      async set(input: SetUserProfileInput) {
+        const res = await client.api.profile.$put({ json: input });
         if (!res.ok) throw new ApiError(res.status);
         return res.json();
       },

@@ -1,5 +1,6 @@
 import type { Session } from "../domain/auth";
 import type { TargetService } from "../services/target-service";
+import type { UserProfileService } from "../services/user-profile-service";
 
 /**
  * The Hono context every route shares. Services arrive via context (never imported
@@ -9,6 +10,7 @@ import type { TargetService } from "../services/target-service";
 export type AppEnv = {
   Variables: {
     targetService: TargetService;
+    userProfileService: UserProfileService;
     user: Session | null;
   };
 };

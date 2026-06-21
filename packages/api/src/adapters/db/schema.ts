@@ -66,6 +66,14 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at", ts).notNull().defaultNow(),
 });
 
+export const userProfile = pgTable("user_profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  mbti: text("mbti"),
+  updatedAt: timestamp("updated_at", ts).notNull().defaultNow(),
+});
+
 export const targets = pgTable(
   "targets",
   {

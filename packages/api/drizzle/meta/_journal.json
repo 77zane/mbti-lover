@@ -8,6 +8,13 @@
       "when": 1781999265835,
       "tag": "0000_massive_scarecrow",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1782002779623,
+      "tag": "0001_perpetual_hemingway",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,9 @@ import { Pool } from "pg";
 import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
 import { FakeAuth } from "./adapters/auth/fake-auth";
 import { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
+import { InMemoryUserProfileRepository } from "./adapters/db/in-memory-user-profile-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
+import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { ConsoleEmail } from "./adapters/email/console-email";
 import { SmtpEmail } from "./adapters/email/smtp-email";
 import { type AppDeps, createApp } from "./app";
@@ -49,10 +51,18 @@ function buildDeps(): AppDeps {
         requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === "true",
       }),
     );
-    return { targetRepo: new PgTargetRepository(db), auth };
+    return {
+      targetRepo: new PgTargetRepository(db),
+      userProfileRepo: new PgUserProfileRepository(db),
+      auth,
+    };
   }
   console.warn("DATABASE_URL not set — using in-memory store + dev user (not persisted)");
-  return { targetRepo: new InMemoryTargetRepository(), auth: new FakeAuth({ userId: "dev" }) };
+  return {
+    targetRepo: new InMemoryTargetRepository(),
+    userProfileRepo: new InMemoryUserProfileRepository(),
+    auth: new FakeAuth({ userId: "dev" }),
+  };
 }
 
 const app = createApp(buildDeps());
