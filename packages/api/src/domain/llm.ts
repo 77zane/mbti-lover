@@ -10,5 +10,8 @@ export interface LLMMessage {
  * touches a concrete SDK. Non-streaming for now; streaming can be added for chat.
  */
 export interface LLMPort {
+  /** One-shot completion — returns the full text (used by the report). */
   complete(messages: LLMMessage[]): Promise<string>;
+  /** Streaming completion — yields text deltas as they arrive (used by chat). */
+  stream(messages: LLMMessage[]): AsyncIterable<string>;
 }

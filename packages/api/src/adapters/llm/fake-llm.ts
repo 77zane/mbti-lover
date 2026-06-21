@@ -13,4 +13,12 @@ export class FakeLLM implements LLMPort {
     this.lastMessages = messages;
     return Promise.resolve(this.reply);
   }
+
+  async *stream(messages: LLMMessage[]): AsyncIterable<string> {
+    this.lastMessages = messages;
+    // Emit in two chunks so consumers exercise the streaming/concatenation path.
+    const mid = Math.ceil(this.reply.length / 2);
+    yield this.reply.slice(0, mid);
+    yield this.reply.slice(mid);
+  }
 }

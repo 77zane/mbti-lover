@@ -19,4 +19,17 @@ describe.skipIf(!configured)("LLM — real OpenAI-compatible call", () => {
     const out = await llm.complete([{ role: "user", content: "只回复两个字:你好" }]);
     expect(out.trim().length).toBeGreaterThan(0);
   }, 30_000);
+
+  it("streams a real completion as non-empty deltas", async () => {
+    const llm = new OpenAICompatibleLLM({
+      baseURL: LLM_BASE_URL as string,
+      apiKey: LLM_API_KEY as string,
+      model: LLM_MODEL as string,
+    });
+    let out = "";
+    for await (const delta of llm.stream([{ role: "user", content: "用一句话回复:你好" }])) {
+      out += delta;
+    }
+    expect(out.trim().length).toBeGreaterThan(0);
+  }, 30_000);
 });

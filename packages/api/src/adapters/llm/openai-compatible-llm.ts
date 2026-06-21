@@ -32,4 +32,16 @@ export class OpenAICompatibleLLM implements LLMPort {
     });
     return res.choices[0]?.message?.content ?? "";
   }
+
+  async *stream(messages: LLMMessage[]): AsyncIterable<string> {
+    const stream = await this.client.chat.completions.create({
+      model: this.opts.model,
+      messages: messages as ChatCompletionMessageParam[],
+      stream: true,
+    });
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content;
+      if (delta) yield delta;
+    }
+  }
 }
