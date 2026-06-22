@@ -20,3 +20,14 @@ export interface LLMPort {
    */
   stream(messages: LLMMessage[], signal?: AbortSignal): AsyncIterable<LLMStreamChunk>;
 }
+
+/**
+ * Thrown when the prompt exceeds the model's context window. The caller should shrink
+ * the input (compress history) and retry. Adapters map provider-specific 400s to this.
+ */
+export class ContextOverflowError extends Error {
+  constructor(message = "context length exceeded") {
+    super(message);
+    this.name = "ContextOverflowError";
+  }
+}

@@ -3,6 +3,7 @@ import {
   FakeAuth,
   FakeLLM,
   InMemoryMessageRepository,
+  InMemoryTargetMemoryRepository,
   InMemoryTargetRepository,
   InMemoryUserProfileRepository,
 } from "@mbti/api/testing";
@@ -21,6 +22,7 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
       targetRepo: new InMemoryTargetRepository(),
       userProfileRepo: new InMemoryUserProfileRepository(),
       messageRepo: new InMemoryMessageRepository(),
+      targetMemoryRepo: new InMemoryTargetMemoryRepository(),
       auth: new FakeAuth(userId ? { userId } : null),
       llm: new FakeLLM("REPORT_OK"),
     });

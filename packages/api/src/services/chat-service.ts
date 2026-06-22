@@ -1,15 +1,25 @@
-import type { LLMPort, LLMStreamChunk } from "../domain/llm";
+import { ContextOverflowError, type LLMPort, type LLMStreamChunk } from "../domain/llm";
 import type { MessageRepository } from "../domain/message";
+import type { TargetMemoryRepository } from "../domain/target-memory";
 import { buildChatAdvicePrompt } from "../prompts/chat-advice";
+import { buildConversationSummaryPrompt } from "../prompts/conversation-summary";
 import type { Mbti, Message, Target } from "../shared";
 
+/** Turns kept verbatim; older ones fold into the rolling summary on compaction. */
+const RECENT_KEEP = 10;
+/** Resuming after this gap compacts (cache is cold, so restructuring is free). */
+const GAP_MS = 12 * 60 * 60 * 1000;
+
 /**
- * Companion chat for one target. Persists the user's message, streams the assistant's
- * reply from the LLM (yielding deltas), then persists the full reply once complete.
+ * Companion chat for one target. Persists the user message, streams the reply, and
+ * persists it (partial included, via finally). Long history is compressed into a
+ * rolling summary (stored per target) so the prompt stays bounded — triggered on a
+ * >12h gap and as a fallback when the model reports a context overflow.
  */
 export class ChatService {
   constructor(
     private readonly messages: MessageRepository,
+    private readonly memory: TargetMemoryRepository,
     private readonly llm: LLMPort,
   ) {}
 
@@ -21,25 +31,70 @@ export class ChatService {
     input: { target: Target; selfMbti: Mbti; content: string },
     signal?: AbortSignal,
   ): AsyncIterable<LLMStreamChunk> {
-    await this.messages.append(input.target.id, "user", input.content);
-    const history = await this.messages.listByTarget(input.target.id);
-    const prompt = buildChatAdvicePrompt({
-      selfMbti: input.selfMbti,
-      targetMbti: input.target.mbti,
-      nickname: input.target.nickname,
-      history,
-    });
+    const { target, selfMbti, content } = input;
 
-    // Accumulate only the answer text. `finally` runs even on abort (consumer stops
-    // iterating → generator.return()), so a partial reply is still persisted.
+    // Gap since the previous message (before appending the new one).
+    const prior = await this.messages.listByTarget(target.id);
+    const last = prior.at(-1);
+    const gapMs = last ? Date.now() - Date.parse(last.createdAt) : 0;
+
+    await this.messages.append(target.id, "user", content);
+    if (gapMs > GAP_MS) await this.compress(target.id);
+
     let full = "";
     try {
-      for await (const chunk of this.llm.stream(prompt, signal)) {
-        if (chunk.type === "text") full += chunk.text;
-        yield chunk;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const prompt = await this.buildPrompt(target, selfMbti);
+        try {
+          for await (const chunk of this.llm.stream(prompt, signal)) {
+            if (chunk.type === "text") full += chunk.text;
+            yield chunk;
+          }
+          return;
+        } catch (err) {
+          // Overflow before any output → compress and retry once (transparent to user).
+          if (err instanceof ContextOverflowError && full === "" && attempt === 0) {
+            await this.compress(target.id);
+            continue;
+          }
+          throw err;
+        }
       }
     } finally {
-      if (full.length > 0) await this.messages.append(input.target.id, "assistant", full);
+      if (full.length > 0) await this.messages.append(target.id, "assistant", full);
     }
+  }
+
+  /** prompt = persona + MBTIs + rolling summary + the turns after the watermark. */
+  private async buildPrompt(target: Target, selfMbti: Mbti) {
+    const mem = await this.memory.get(target.id);
+    const all = await this.messages.listByTarget(target.id);
+    const through = mem?.summaryThrough ? Date.parse(mem.summaryThrough) : 0;
+    const recent = through ? all.filter((m) => Date.parse(m.createdAt) > through) : all;
+    return buildChatAdvicePrompt({
+      selfMbti,
+      targetMbti: target.mbti,
+      nickname: target.nickname,
+      summary: mem?.summary ?? null,
+      history: recent,
+    });
+  }
+
+  /** Fold everything except the last RECENT_KEEP unsummarized turns into the summary. */
+  private async compress(targetId: string): Promise<void> {
+    const mem = await this.memory.get(targetId);
+    const all = await this.messages.listByTarget(targetId);
+    const through = mem?.summaryThrough ? Date.parse(mem.summaryThrough) : 0;
+    const unsummarized = all.filter((m) => Date.parse(m.createdAt) > through);
+    if (unsummarized.length <= RECENT_KEEP) return; // nothing worth folding
+
+    const toFold = unsummarized.slice(0, unsummarized.length - RECENT_KEEP);
+    const summary = await this.llm.complete(
+      buildConversationSummaryPrompt({ priorSummary: mem?.summary ?? null, messages: toFold }),
+    );
+    await this.memory.save(targetId, {
+      summary,
+      summaryThrough: toFold[toFold.length - 1]?.createdAt ?? null,
+    });
   }
 }

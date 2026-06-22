@@ -5,9 +5,11 @@ import { Pool } from "pg";
 import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
 import { FakeAuth } from "./adapters/auth/fake-auth";
 import { InMemoryMessageRepository } from "./adapters/db/in-memory-message-repository";
+import { InMemoryTargetMemoryRepository } from "./adapters/db/in-memory-target-memory-repository";
 import { InMemoryTargetRepository } from "./adapters/db/in-memory-target-repository";
 import { InMemoryUserProfileRepository } from "./adapters/db/in-memory-user-profile-repository";
 import { PgMessageRepository } from "./adapters/db/pg-message-repository";
+import { PgTargetMemoryRepository } from "./adapters/db/pg-target-memory-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { ConsoleEmail } from "./adapters/email/console-email";
@@ -74,6 +76,7 @@ function buildDeps(): AppDeps {
       targetRepo: new PgTargetRepository(db),
       userProfileRepo: new PgUserProfileRepository(db),
       messageRepo: new PgMessageRepository(db),
+      targetMemoryRepo: new PgTargetMemoryRepository(db),
       auth,
       llm: buildLLM(),
     };
@@ -83,6 +86,7 @@ function buildDeps(): AppDeps {
     targetRepo: new InMemoryTargetRepository(),
     userProfileRepo: new InMemoryUserProfileRepository(),
     messageRepo: new InMemoryMessageRepository(),
+    targetMemoryRepo: new InMemoryTargetMemoryRepository(),
     auth: new FakeAuth({ userId: "dev" }),
     llm: buildLLM(),
   };
