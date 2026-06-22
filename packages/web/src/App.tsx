@@ -1,9 +1,11 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { AppShell } from "./foundation/layout/app-shell";
+import { RequireProfile } from "./foundation/profile/require-profile";
 import { RequireAuth, SessionProvider } from "./foundation/session/session";
 import { ForgotPage } from "./pages/forgot/forgot-page";
 import { HubPage } from "./pages/hub/hub-page";
 import { LoginPage } from "./pages/login/login-page";
+import { OnboardingPage } from "./pages/onboarding/onboarding-page";
 import { RegisterPage } from "./pages/register/register-page";
 import { ResetPage } from "./pages/reset/reset-page";
 import { VerifyPage } from "./pages/verify/verify-page";
@@ -21,7 +23,14 @@ const router = createBrowserRouter([
   { path: "/verify", element: <VerifyPage /> },
   {
     element: <RequireAuth />, // everything below requires a session
-    children: [{ element: <AppShell />, children: [{ path: "/", element: <HubPage /> }] }],
+    children: [
+      // Onboarding sits inside auth but outside the profile gate (no redirect loop).
+      { path: "/onboarding", element: <OnboardingPage /> },
+      {
+        element: <RequireProfile />, // must have set own MBTI before the app proper
+        children: [{ element: <AppShell />, children: [{ path: "/", element: <HubPage /> }] }],
+      },
+    ],
   },
 ]);
 

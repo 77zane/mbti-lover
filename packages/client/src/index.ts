@@ -3,6 +3,10 @@ import type { CreateTargetInput, SetUserProfileInput, UpdateTargetInput } from "
 import { createAuthClient } from "better-auth/client";
 import { hc } from "hono/client";
 
+// Re-export the MBTI vocabulary so the frontend gets it from the one SDK (it never
+// depends on @mbti/api directly).
+export { MBTI_TYPES, type Mbti } from "@mbti/api/shared";
+
 /**
  * Typed API client (SDK) — the single entry every consumer uses: integration tests,
  * E2E, and the web frontend all talk to the backend through this. Business endpoints

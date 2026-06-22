@@ -26,6 +26,9 @@ export function AppShell() {
           </Link>
           <div className="flex items-center gap-3">
             {user && <span className="text-neutral-500 text-sm">{user.name}</span>}
+            <Link to="/onboarding" className="text-neutral-500 text-sm hover:text-neutral-900">
+              修改 MBTI
+            </Link>
             <Button variant="ghost" size="sm" onClick={signOut}>
               退出
             </Button>
