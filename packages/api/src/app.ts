@@ -37,7 +37,7 @@ export function createApp(deps: AppDeps) {
   app.use("*", async (c, next) => {
     c.set("targetService", new TargetService(deps.targetRepo));
     c.set("userProfileService", new UserProfileService(deps.userProfileRepo));
-    c.set("reportService", new ReportService(deps.llm));
+    c.set("reportService", new ReportService(deps.llm, deps.targetMemoryRepo));
     c.set("chatService", new ChatService(deps.messageRepo, deps.targetMemoryRepo, deps.llm));
     c.set("user", await deps.auth.getSession(c.req.raw));
     await next();
