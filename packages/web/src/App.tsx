@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { AppShell } from "./foundation/layout/app-shell";
 import { RequireProfile } from "./foundation/profile/require-profile";
 import { RequireAuth, SessionProvider } from "./foundation/session/session";
@@ -8,6 +8,7 @@ import { HubPage } from "./pages/hub/hub-page";
 import { LoginPage } from "./pages/login/login-page";
 import { OnboardingPage } from "./pages/onboarding/onboarding-page";
 import { RegisterPage } from "./pages/register/register-page";
+import { ReportPage } from "./pages/report/report-page";
 import { ResetPage } from "./pages/reset/reset-page";
 import { VerifyPage } from "./pages/verify/verify-page";
 
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
             element: <AppShell />,
             children: [
               { path: "/", element: <HubPage /> },
+              { path: "/targets/:id/report", element: <ReportPage /> },
               { path: "/targets/:id/chat", element: <ChatPage /> },
             ],
           },
@@ -41,6 +43,8 @@ const router = createBrowserRouter([
       },
     ],
   },
+  // Anything unmatched → home (which gates to login if needed). No dead 404s.
+  { path: "*", element: <Navigate to="/" replace /> },
 ]);
 
 export function App() {

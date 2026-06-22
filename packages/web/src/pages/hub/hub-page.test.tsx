@@ -1,19 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../foundation/api/client";
 import { HubPage } from "./hub-page";
 
 vi.mock("../../foundation/api/client", () => ({
   api: {
-    targets: {
-      list: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      remove: vi.fn(),
-      report: vi.fn(),
-      generateReport: vi.fn(),
-    },
+    targets: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
   },
   UNAUTHORIZED_EVENT: "mbti:unauthorized",
 }));
@@ -29,12 +22,14 @@ const t = (id: string, nickname: string) => ({
 const list = vi.mocked(api.targets.list);
 const create = vi.mocked(api.targets.create);
 const remove = vi.mocked(api.targets.remove);
-const report = vi.mocked(api.targets.report);
 
 function renderHub() {
   return render(
-    <MemoryRouter>
-      <HubPage />
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route path="/" element={<HubPage />} />
+        <Route path="/targets/:id/report" element={<div>REPORT PAGE</div>} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -73,14 +68,13 @@ describe("HubPage", () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith({ nickname: "小绿", mbti: "INFP" }));
   });
 
-  it("opens the report in a modal from the row", async () => {
+  it("navigates to the report page from the row", async () => {
     list.mockResolvedValue([t("1", "小红")]);
-    report.mockResolvedValue({ report: "## 契合度\n很合拍" });
     renderHub();
 
     fireEvent.click(await screen.findByRole("button", { name: "报告" }));
 
-    expect(await screen.findByText("契合度")).toBeTruthy(); // report markdown in the modal
+    expect(await screen.findByText("REPORT PAGE")).toBeTruthy();
   });
 
   it("deletes a target after confirming", async () => {

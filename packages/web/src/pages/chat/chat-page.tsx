@@ -34,7 +34,7 @@ export function ChatPage() {
 
   return (
     <div className="flex h-[70dvh] flex-col">
-      <Link to={`/targets/${id}`} className="text-sm text-violet-600">
+      <Link to="/" className="text-sm text-violet-600">
         ← 返回
       </Link>
 

@@ -1,8 +1,8 @@
 import type { Mbti, Target } from "@mbti/client";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "../../components/ui/button";
 import { Modal } from "../../components/ui/modal";
-import { ReportPanel } from "../../domains/report/report-panel";
 import { TargetCard } from "../../domains/targets/target-card";
 import { TargetForm } from "../../domains/targets/target-form";
 import { useTargets } from "../../domains/targets/use-targets";
@@ -10,11 +10,11 @@ import { api } from "../../foundation/api/client";
 import { useAsyncAction } from "../../foundation/lib/use-async-action";
 
 export function HubPage() {
+  const navigate = useNavigate();
   const { targets, loading, error, reload } = useTargets();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Target | null>(null);
   const [deleting, setDeleting] = useState<Target | null>(null);
-  const [reporting, setReporting] = useState<Target | null>(null);
   const del = useAsyncAction();
 
   const create = async (input: { nickname: string; mbti: Mbti }) => {
@@ -69,7 +69,7 @@ export function HubPage() {
           <TargetCard
             key={t.id}
             target={t}
-            onReport={() => setReporting(t)}
+            onReport={() => navigate(`/targets/${t.id}/report`)}
             onEdit={() => setEditing(t)}
             onDelete={() => setDeleting(t)}
           />
@@ -89,14 +89,6 @@ export function HubPage() {
             onCancel={() => setEditing(null)}
           />
         )}
-      </Modal>
-
-      <Modal
-        open={!!reporting}
-        onClose={() => setReporting(null)}
-        title={reporting ? `兼容报告 · ${reporting.nickname}` : "兼容报告"}
-      >
-        {reporting && <ReportPanel targetId={reporting.id} />}
       </Modal>
 
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="删除对象">
