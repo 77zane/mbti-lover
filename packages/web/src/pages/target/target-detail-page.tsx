@@ -1,6 +1,7 @@
 import type { Target } from "@mbti/client";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Button } from "../../components/ui/button";
 import { ReportPanel } from "../../domains/report/report-panel";
 import { api } from "../../foundation/api/client";
 
@@ -42,11 +43,14 @@ export function TargetDetailPage() {
       <p className="text-neutral-500 text-sm">{target.mbti}</p>
 
       <section className="mt-6">
-        <h2 className="mb-2 font-medium">兼容报告</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-medium">兼容报告</h2>
+          <Link to={`/targets/${target.id}/chat`}>
+            <Button size="sm">进入聊天</Button>
+          </Link>
+        </div>
         <ReportPanel targetId={target.id} />
       </section>
-
-      <p className="mt-6 text-neutral-400 text-sm">(陪伴聊天 — slice 5)</p>
     </div>
   );
 }

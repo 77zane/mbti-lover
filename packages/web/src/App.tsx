@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { AppShell } from "./foundation/layout/app-shell";
 import { RequireProfile } from "./foundation/profile/require-profile";
 import { RequireAuth, SessionProvider } from "./foundation/session/session";
+import { ChatPage } from "./pages/chat/chat-page";
 import { ForgotPage } from "./pages/forgot/forgot-page";
 import { HubPage } from "./pages/hub/hub-page";
 import { LoginPage } from "./pages/login/login-page";
@@ -35,6 +36,7 @@ const router = createBrowserRouter([
             children: [
               { path: "/", element: <HubPage /> },
               { path: "/targets/:id", element: <TargetDetailPage /> },
+              { path: "/targets/:id/chat", element: <ChatPage /> },
             ],
           },
         ],

@@ -5,7 +5,7 @@ import { hc } from "hono/client";
 
 // Re-export the vocabulary/entities the frontend needs, so it gets them from the one
 // SDK (it never depends on @mbti/api directly).
-export { MBTI_TYPES, type Mbti, type Target } from "@mbti/api/shared";
+export { MBTI_TYPES, type Mbti, type Message, type Target } from "@mbti/api/shared";
 
 /**
  * Typed API client (SDK) — the single entry every consumer uses: integration tests,
