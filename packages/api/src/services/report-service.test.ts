@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryTargetMemoryRepository } from "../adapters/db/in-memory-target-memory-repository";
 import { InMemoryTargetReportRepository } from "../adapters/db/in-memory-target-report-repository";
 import { FakeLLM } from "../adapters/llm/fake-llm";
 import type { Target } from "../shared";
@@ -14,9 +13,8 @@ const target: Target = {
 };
 
 function make(reply = "REPORT") {
-  const memory = new InMemoryTargetMemoryRepository();
   const reports = new InMemoryTargetReportRepository();
-  return { memory, reports, svc: new ReportService(new FakeLLM(reply), memory, reports) };
+  return { reports, svc: new ReportService(new FakeLLM(reply), reports) };
 }
 
 describe("ReportService", () => {
@@ -35,22 +33,12 @@ describe("ReportService", () => {
     expect((await reports.get(target.id))?.content).toBe("REPORT");
   });
 
-  it("seeds the report as the initial relationship memory (covers no messages yet)", async () => {
-    const { svc, memory } = make();
-
+  it("clears the report (e.g. after an MBTI change) so it regenerates", async () => {
+    const { svc } = make();
     await svc.generate({ selfMbti: "INTJ", target });
 
-    const mem = await memory.get(target.id);
-    expect(mem?.summary).toBe("REPORT");
-    expect(mem?.summaryThrough).toBeNull();
-  });
+    await svc.clearForTarget(target.id);
 
-  it("does not clobber a summary the conversation has already evolved", async () => {
-    const { svc, memory } = make();
-    await memory.save(target.id, { summary: "EVOLVED", summaryThrough: null });
-
-    await svc.generate({ selfMbti: "INTJ", target });
-
-    expect((await memory.get(target.id))?.summary).toBe("EVOLVED");
+    expect(await svc.get(target.id)).toBeNull();
   });
 });

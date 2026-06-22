@@ -39,7 +39,7 @@ export class ChatService {
     const gapMs = last ? Date.now() - Date.parse(last.createdAt) : 0;
 
     await this.messages.append(target.id, "user", content);
-    if (gapMs > GAP_MS) await this.compress(target.id);
+    if (gapMs > GAP_MS) await this.compress(target, selfMbti);
 
     let full = "";
     try {
@@ -54,7 +54,7 @@ export class ChatService {
         } catch (err) {
           // Overflow before any output → compress and retry once (transparent to user).
           if (err instanceof ContextOverflowError && full === "" && attempt === 0) {
-            await this.compress(target.id);
+            await this.compress(target, selfMbti);
             continue;
           }
           throw err;
@@ -80,19 +80,26 @@ export class ChatService {
     });
   }
 
-  /** Fold everything except the last RECENT_KEEP unsummarized turns into the summary. */
-  private async compress(targetId: string): Promise<void> {
-    const mem = await this.memory.get(targetId);
-    const all = await this.messages.listByTarget(targetId);
+  /** Fold everything except the last RECENT_KEEP unsummarized turns into the summary.
+   * Passes the current MBTI so the summary records the latest types (override on change). */
+  private async compress(target: Target, selfMbti: Mbti): Promise<void> {
+    const mem = await this.memory.get(target.id);
+    const all = await this.messages.listByTarget(target.id);
     const through = mem?.summaryThrough ? Date.parse(mem.summaryThrough) : 0;
     const unsummarized = all.filter((m) => Date.parse(m.createdAt) > through);
     if (unsummarized.length <= RECENT_KEEP) return; // nothing worth folding
 
     const toFold = unsummarized.slice(0, unsummarized.length - RECENT_KEEP);
     const summary = await this.llm.complete(
-      buildConversationSummaryPrompt({ priorSummary: mem?.summary ?? null, messages: toFold }),
+      buildConversationSummaryPrompt({
+        priorSummary: mem?.summary ?? null,
+        messages: toFold,
+        selfMbti,
+        targetMbti: target.mbti,
+        nickname: target.nickname,
+      }),
     );
-    await this.memory.save(targetId, {
+    await this.memory.save(target.id, {
       summary,
       summaryThrough: toFold[toFold.length - 1]?.createdAt ?? null,
     });

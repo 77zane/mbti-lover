@@ -13,4 +13,6 @@ export interface TargetReport {
 export interface TargetReportRepository {
   get(targetId: string): Promise<TargetReport | null>;
   save(targetId: string, content: string): Promise<void>;
+  /** Remove the report (no-op if absent) — used to invalidate after an MBTI change. */
+  remove(targetId: string): Promise<void>;
 }

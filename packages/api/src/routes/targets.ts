@@ -33,6 +33,8 @@ export const targetRoutes = new Hono<AppEnv>()
       c.req.valid("json"),
     );
     if (!target) return c.json({ error: "target not found" }, 404);
+    // The report is an MBTI/nickname snapshot — drop it so it regenerates against the edit.
+    await c.var.reportService.clearForTarget(target.id);
     return c.json(target);
   })
   .delete("/:id", async (c) => {

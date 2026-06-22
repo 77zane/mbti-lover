@@ -24,4 +24,8 @@ export class PgTargetReportRepository implements TargetReportRepository {
         set: { content, updatedAt: new Date() }, // keep the original createdAt
       });
   }
+
+  async remove(targetId: string): Promise<void> {
+    await this.db.delete(targetReport).where(eq(targetReport.targetId, targetId));
+  }
 }

@@ -14,4 +14,9 @@ export class InMemoryTargetReportRepository implements TargetReportRepository {
     this.byTarget.set(targetId, { content, createdAt });
     return Promise.resolve();
   }
+
+  remove(targetId: string): Promise<void> {
+    this.byTarget.delete(targetId);
+    return Promise.resolve();
+  }
 }
