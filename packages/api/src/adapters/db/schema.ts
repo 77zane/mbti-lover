@@ -104,6 +104,7 @@ export const targetMemory = pgTable("target_memory", {
     .references(() => targets.id, { onDelete: "cascade" }),
   summary: text("summary"),
   summaryThrough: timestamp("summary_through", ts),
+  mbtiNotice: text("mbti_notice"),
   updatedAt: timestamp("updated_at", ts).notNull().defaultNow(),
 });
 

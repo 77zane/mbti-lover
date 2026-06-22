@@ -35,4 +35,20 @@ describe("ChatService", () => {
     expect((await memory.get(target.id))?.summary).toBe("REPLY"); // rolling summary written
     expect((await chat.history(target.id)).at(-1)?.content).toBe("REPLY"); // assistant reply saved
   });
+
+  it("injects a pending MBTI-change notice once, then clears it", async () => {
+    const messages = new InMemoryMessageRepository();
+    const memory = new InMemoryTargetMemoryRepository();
+    const llm = new FakeLLM("REPLY");
+    const chat = new ChatService(messages, memory, llm);
+
+    await chat.noteMbtiChange(target.id, "对方「小红」的 MBTI 已更新为 ENTP");
+
+    await collect(chat.streamReply({ target, selfMbti: "INTJ", content: "在吗?" }));
+
+    // The notice reached the model this turn…
+    expect(llm.lastMessages[0]?.content).toContain("ENTP");
+    // …and was cleared so the next turn won't repeat it.
+    expect((await memory.get(target.id))?.mbtiNotice).toBeNull();
+  });
 });

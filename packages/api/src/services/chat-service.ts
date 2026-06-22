@@ -41,10 +41,14 @@ export class ChatService {
     await this.messages.append(target.id, "user", content);
     if (gapMs > GAP_MS) await this.compress(target, selfMbti);
 
+    // Surface a pending MBTI-change notice once, then clear it.
+    const notice = (await this.memory.get(target.id))?.mbtiNotice ?? null;
+    if (notice) await this.memory.clearMbtiNotice(target.id);
+
     let full = "";
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
-        const prompt = await this.buildPrompt(target, selfMbti);
+        const prompt = await this.buildPrompt(target, selfMbti, notice);
         try {
           for await (const chunk of this.llm.stream(prompt, signal)) {
             if (chunk.type === "text") full += chunk.text;
@@ -65,8 +69,13 @@ export class ChatService {
     }
   }
 
-  /** prompt = persona + MBTIs + rolling summary + the turns after the watermark. */
-  private async buildPrompt(target: Target, selfMbti: Mbti) {
+  /** Queue a one-shot MBTI-change notice for the next chat turn (set on an actual change). */
+  noteMbtiChange(targetId: string, notice: string): Promise<void> {
+    return this.memory.setMbtiNotice(targetId, notice);
+  }
+
+  /** prompt = persona + MBTIs (+ change notice) + rolling summary + turns after watermark. */
+  private async buildPrompt(target: Target, selfMbti: Mbti, mbtiNotice: string | null) {
     const mem = await this.memory.get(target.id);
     const all = await this.messages.listByTarget(target.id);
     const through = mem?.summaryThrough ? Date.parse(mem.summaryThrough) : 0;
@@ -76,6 +85,7 @@ export class ChatService {
       targetMbti: target.mbti,
       nickname: target.nickname,
       summary: mem?.summary ?? null,
+      mbtiNotice,
       history: recent,
     });
   }

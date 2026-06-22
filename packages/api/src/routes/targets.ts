@@ -31,8 +31,14 @@ export const targetRoutes = new Hono<AppEnv>()
     const before = await c.var.targetService.get(user.userId, id);
     const target = await c.var.targetService.update(user.userId, id, c.req.valid("json"));
     if (!target) return c.json({ error: "target not found" }, 404);
-    // Only an actual MBTI change invalidates the report (and only for this target).
-    if (before && before.mbti !== target.mbti) await c.var.reportService.clearForTarget(target.id);
+    // Only an actual MBTI change invalidates the report + flags the chat (this target).
+    if (before && before.mbti !== target.mbti) {
+      await c.var.reportService.clearForTarget(target.id);
+      await c.var.chatService.noteMbtiChange(
+        target.id,
+        `对方「${target.nickname}」的 MBTI 已更新为 ${target.mbti}`,
+      );
+    }
     return c.json(target);
   })
   .delete("/:id", async (c) => {

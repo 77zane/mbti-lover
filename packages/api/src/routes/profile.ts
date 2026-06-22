@@ -15,10 +15,15 @@ export const profileRoutes = new Hono<AppEnv>()
     if (!user) return c.json({ error: "unauthorized" }, 401);
     const before = await c.var.userProfileService.get(user.userId);
     const profile = await c.var.userProfileService.set(user.userId, c.req.valid("json"));
-    // Own MBTI feeds every target's report — but only an actual change invalidates them.
+    // Own MBTI feeds every target's report + chat — but only an actual change matters.
     if (before.mbti !== profile.mbti) {
       const targets = await c.var.targetService.list(user.userId);
-      await Promise.all(targets.map((t) => c.var.reportService.clearForTarget(t.id)));
+      await Promise.all(
+        targets.flatMap((t) => [
+          c.var.reportService.clearForTarget(t.id),
+          c.var.chatService.noteMbtiChange(t.id, `用户的 MBTI 已更新为 ${profile.mbti}`),
+        ]),
+      );
     }
     return c.json(profile);
   });
