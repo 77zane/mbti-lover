@@ -1,4 +1,3 @@
-import { ApiError } from "@mbti/client";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../../components/ui/button";
@@ -7,6 +6,7 @@ import { Label } from "../../components/ui/label";
 import { api } from "../../foundation/api/client";
 import { useAsyncAction } from "../../foundation/lib/use-async-action";
 import { useSession } from "../../foundation/session/session";
+import { loginErrorMessage } from "./errors";
 import { ResendVerification } from "./resend-verification";
 
 export function LoginForm() {
@@ -27,11 +27,9 @@ export function LoginForm() {
         navigate("/");
       },
       (err) => {
-        if (err instanceof ApiError && err.status === 403) {
-          setUnverified(true);
-          return "邮箱还没验证,请先完成邮箱验证";
-        }
-        return "邮箱或密码不对";
+        const { message, unverified: isUnverified } = loginErrorMessage(err);
+        setUnverified(isUnverified);
+        return message;
       },
     );
   };

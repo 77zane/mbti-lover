@@ -1,10 +1,10 @@
-import { ApiError } from "@mbti/client";
 import { type FormEvent, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { api } from "../../foundation/api/client";
 import { useAsyncAction } from "../../foundation/lib/use-async-action";
+import { registerErrorMessage } from "./errors";
 import { ResendVerification } from "./resend-verification";
 
 export function RegisterForm() {
@@ -16,21 +16,15 @@ export function RegisterForm() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    run(
-      async () => {
-        await api.auth.signUp({
-          name,
-          email,
-          password,
-          callbackURL: `${window.location.origin}/verify`,
-        });
-        setSent(true);
-      },
-      (err) =>
-        err instanceof ApiError && err.status === 422
-          ? "该邮箱已注册,请直接登录"
-          : "注册失败,请检查信息后重试",
-    );
+    run(async () => {
+      await api.auth.signUp({
+        name,
+        email,
+        password,
+        callbackURL: `${window.location.origin}/verify`,
+      });
+      setSent(true);
+    }, registerErrorMessage);
   };
 
   if (sent) {
