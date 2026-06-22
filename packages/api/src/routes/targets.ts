@@ -42,6 +42,14 @@ export const targetRoutes = new Hono<AppEnv>()
     if (!deleted) return c.json({ error: "target not found" }, 404);
     return c.body(null, 204);
   })
+  .get("/:id/report", async (c) => {
+    const user = c.var.user;
+    if (!user) return c.json({ error: "unauthorized" }, 401);
+    const target = await c.var.targetService.get(user.userId, c.req.param("id"));
+    if (!target) return c.json({ error: "target not found" }, 404);
+    const report = await c.var.reportService.get(target.id);
+    return c.json({ report: report?.content ?? null }); // null = not generated yet
+  })
   .post("/:id/report", async (c) => {
     const user = c.var.user;
     if (!user) return c.json({ error: "unauthorized" }, 401);

@@ -89,6 +89,15 @@ export const targets = pgTable(
   (t) => [index("targets_user_id_idx").on(t.userId)],
 );
 
+export const targetReport = pgTable("target_report", {
+  targetId: text("target_id")
+    .primaryKey()
+    .references(() => targets.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at", ts).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", ts).notNull().defaultNow(),
+});
+
 export const targetMemory = pgTable("target_memory", {
   targetId: text("target_id")
     .primaryKey()

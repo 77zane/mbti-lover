@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BetterAuthAuth, createBetterAuth } from "./adapters/auth/better-auth";
 import { PgMessageRepository } from "./adapters/db/pg-message-repository";
 import { PgTargetMemoryRepository } from "./adapters/db/pg-target-memory-repository";
+import { PgTargetReportRepository } from "./adapters/db/pg-target-report-repository";
 import { PgTargetRepository } from "./adapters/db/pg-target-repository";
 import { PgUserProfileRepository } from "./adapters/db/pg-user-profile-repository";
 import { FakeEmail } from "./adapters/email/fake-email";
@@ -49,6 +50,7 @@ describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", (
       userProfileRepo: new PgUserProfileRepository(db),
       messageRepo: new PgMessageRepository(db),
       targetMemoryRepo: new PgTargetMemoryRepository(db),
+      targetReportRepo: new PgTargetReportRepository(db),
       auth,
       llm: new FakeLLM(),
     });
@@ -106,10 +108,26 @@ describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", (
       json({ nickname: "小红", mbti: "ENFP" }, cookie),
     );
     expect(create.status).toBe(201);
+    const { id: targetId } = (await create.json()) as { id: string };
 
     const list = await app.request("/api/targets", { headers: { cookie } });
     expect(list.status).toBe(200);
     expect((await list.json()) as unknown[]).toHaveLength(1);
+
+    // Report (persisted in Postgres): set own MBTI, none yet, generate, read it back.
+    await app.request("/api/profile", {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ mbti: "INTJ" }),
+    });
+    const noReport = await app.request(`/api/targets/${targetId}/report`, { headers: { cookie } });
+    expect(((await noReport.json()) as { report: string | null }).report).toBeNull();
+
+    const gen = await app.request(`/api/targets/${targetId}/report`, json({}, cookie));
+    expect(gen.status).toBe(200);
+
+    const stored = await app.request(`/api/targets/${targetId}/report`, { headers: { cookie } });
+    expect(((await stored.json()) as { report: string | null }).report).toBeTruthy();
 
     // Anonymous request is rejected.
     const anon = await app.request("/api/targets");

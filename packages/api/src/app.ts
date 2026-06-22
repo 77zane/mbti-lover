@@ -4,6 +4,7 @@ import type { LLMPort } from "./domain/llm";
 import type { MessageRepository } from "./domain/message";
 import type { TargetRepository } from "./domain/target";
 import type { TargetMemoryRepository } from "./domain/target-memory";
+import type { TargetReportRepository } from "./domain/target-report";
 import type { UserProfileRepository } from "./domain/user-profile";
 import type { AppEnv } from "./routes/env";
 import { profileRoutes } from "./routes/profile";
@@ -22,6 +23,7 @@ export interface AppDeps {
   userProfileRepo: UserProfileRepository;
   messageRepo: MessageRepository;
   targetMemoryRepo: TargetMemoryRepository;
+  targetReportRepo: TargetReportRepository;
   auth: AuthPort;
   llm: LLMPort;
 }
@@ -37,7 +39,10 @@ export function createApp(deps: AppDeps) {
   app.use("*", async (c, next) => {
     c.set("targetService", new TargetService(deps.targetRepo));
     c.set("userProfileService", new UserProfileService(deps.userProfileRepo));
-    c.set("reportService", new ReportService(deps.llm, deps.targetMemoryRepo));
+    c.set(
+      "reportService",
+      new ReportService(deps.llm, deps.targetMemoryRepo, deps.targetReportRepo),
+    );
     c.set("chatService", new ChatService(deps.messageRepo, deps.targetMemoryRepo, deps.llm));
     c.set("user", await deps.auth.getSession(c.req.raw));
     await next();

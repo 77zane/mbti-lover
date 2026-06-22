@@ -4,6 +4,7 @@ import {
   FakeLLM,
   InMemoryMessageRepository,
   InMemoryTargetMemoryRepository,
+  InMemoryTargetReportRepository,
   InMemoryTargetRepository,
   InMemoryUserProfileRepository,
 } from "@mbti/api/testing";
@@ -23,6 +24,7 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
       userProfileRepo: new InMemoryUserProfileRepository(),
       messageRepo: new InMemoryMessageRepository(),
       targetMemoryRepo: new InMemoryTargetMemoryRepository(),
+      targetReportRepo: new InMemoryTargetReportRepository(),
       auth: new FakeAuth(userId ? { userId } : null),
       llm: new FakeLLM("REPORT_OK"),
     });
@@ -102,26 +104,34 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     expect((await client.profile.get()).mbti).toBe("INTJ");
   });
 
-  it("generates a compatibility report for an owned target", async () => {
+  it("generates, persists, and reads back a compatibility report", async () => {
     const client = setup();
     await client.profile.set({ mbti: "INTJ" });
     const target = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
 
-    const { report } = await client.targets.report(target.id);
+    expect((await client.targets.report(target.id)).report).toBeNull(); // none yet
+
+    const { report } = await client.targets.generateReport(target.id);
     expect(report).toBe("REPORT_OK"); // the FakeLLM's canned reply
+
+    // Persisted: a later read returns it without regenerating.
+    expect((await client.targets.report(target.id)).report).toBe("REPORT_OK");
   });
 
-  it("rejects a report when the user hasn't set their own MBTI (400)", async () => {
+  it("rejects generating a report when the user hasn't set their own MBTI (400)", async () => {
     const client = setup();
     const target = await client.targets.create({ nickname: "小蓝", mbti: "INTJ" });
 
-    await expect(client.targets.report(target.id)).rejects.toMatchObject({ status: 400 });
+    await expect(client.targets.generateReport(target.id)).rejects.toMatchObject({ status: 400 });
   });
 
   it("rejects a report for an unknown target (404)", async () => {
     const client = setup();
     await client.profile.set({ mbti: "INTJ" });
 
+    await expect(client.targets.generateReport("does-not-exist")).rejects.toMatchObject({
+      status: 404,
+    });
     await expect(client.targets.report("does-not-exist")).rejects.toMatchObject({ status: 404 });
   });
 

@@ -59,7 +59,14 @@ export function createClient(options: ClientOptions) {
         const res = await client.api.targets[":id"].$delete({ param: { id } });
         if (!res.ok) throw new ApiError(res.status);
       },
+      /** The stored compatibility report, or `{ report: null }` if not generated yet. */
       async report(id: string) {
+        const res = await client.api.targets[":id"].report.$get({ param: { id } });
+        if (!res.ok) throw new ApiError(res.status);
+        return res.json();
+      },
+      /** Generate (and persist) the compatibility report, then return it. */
+      async generateReport(id: string) {
         const res = await client.api.targets[":id"].report.$post({ param: { id } });
         if (!res.ok) throw new ApiError(res.status);
         return res.json();
