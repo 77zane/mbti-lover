@@ -135,6 +135,37 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     await expect(client.targets.report("does-not-exist")).rejects.toMatchObject({ status: 404 });
   });
 
+  it("clears a target's report only when its MBTI actually changes", async () => {
+    const client = setup();
+    await client.profile.set({ mbti: "INTJ" });
+    const target = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
+    await client.targets.generateReport(target.id);
+    expect((await client.targets.report(target.id)).report).toBe("REPORT_OK");
+
+    // Nickname-only edit → report kept.
+    await client.targets.update(target.id, { nickname: "小红红" });
+    expect((await client.targets.report(target.id)).report).toBe("REPORT_OK");
+
+    // MBTI change → that target's report cleared.
+    await client.targets.update(target.id, { mbti: "ENTP" });
+    expect((await client.targets.report(target.id)).report).toBeNull();
+  });
+
+  it("clears reports only when the user's own MBTI actually changes", async () => {
+    const client = setup();
+    await client.profile.set({ mbti: "INTJ" });
+    const target = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
+    await client.targets.generateReport(target.id);
+
+    // Re-set to the SAME MBTI → report kept.
+    await client.profile.set({ mbti: "INTJ" });
+    expect((await client.targets.report(target.id)).report).toBe("REPORT_OK");
+
+    // Change own MBTI → reports cleared.
+    await client.profile.set({ mbti: "INFP" });
+    expect((await client.targets.report(target.id)).report).toBeNull();
+  });
+
   it("streams a chat reply and persists the conversation", async () => {
     const client = setup();
     await client.profile.set({ mbti: "INTJ" });

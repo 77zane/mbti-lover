@@ -13,9 +13,12 @@ export const profileRoutes = new Hono<AppEnv>()
   .put("/", zValidator("json", setUserProfileSchema), async (c) => {
     const user = c.var.user;
     if (!user) return c.json({ error: "unauthorized" }, 401);
+    const before = await c.var.userProfileService.get(user.userId);
     const profile = await c.var.userProfileService.set(user.userId, c.req.valid("json"));
-    // Own MBTI feeds every target's report → drop them all so they regenerate.
-    const targets = await c.var.targetService.list(user.userId);
-    await Promise.all(targets.map((t) => c.var.reportService.clearForTarget(t.id)));
+    // Own MBTI feeds every target's report — but only an actual change invalidates them.
+    if (before.mbti !== profile.mbti) {
+      const targets = await c.var.targetService.list(user.userId);
+      await Promise.all(targets.map((t) => c.var.reportService.clearForTarget(t.id)));
+    }
     return c.json(profile);
   });

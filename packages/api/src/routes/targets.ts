@@ -27,14 +27,12 @@ export const targetRoutes = new Hono<AppEnv>()
   .put("/:id", zValidator("json", updateTargetSchema), async (c) => {
     const user = c.var.user;
     if (!user) return c.json({ error: "unauthorized" }, 401);
-    const target = await c.var.targetService.update(
-      user.userId,
-      c.req.param("id"),
-      c.req.valid("json"),
-    );
+    const id = c.req.param("id");
+    const before = await c.var.targetService.get(user.userId, id);
+    const target = await c.var.targetService.update(user.userId, id, c.req.valid("json"));
     if (!target) return c.json({ error: "target not found" }, 404);
-    // The report is an MBTI/nickname snapshot — drop it so it regenerates against the edit.
-    await c.var.reportService.clearForTarget(target.id);
+    // Only an actual MBTI change invalidates the report (and only for this target).
+    if (before && before.mbti !== target.mbti) await c.var.reportService.clearForTarget(target.id);
     return c.json(target);
   })
   .delete("/:id", async (c) => {
