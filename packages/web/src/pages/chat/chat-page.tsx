@@ -1,6 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { ChatMessage } from "../../domains/chat/chat-message";
 import { useChat } from "../../domains/chat/use-chat";
@@ -71,7 +70,7 @@ export function ChatPage() {
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={submit} className="flex gap-2 border-neutral-200 border-t pt-3">
+      <form onSubmit={submit} className="flex items-center gap-2 border-neutral-200 border-t pt-3">
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -79,13 +78,37 @@ export function ChatPage() {
           disabled={chat.streaming}
         />
         {chat.streaming ? (
-          <Button type="button" variant="destructive" onClick={chat.stop}>
-            停止
-          </Button>
+          <button
+            type="button"
+            aria-label="停止"
+            onClick={chat.stop}
+            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white"
+          >
+            {/* spinning ring = generating; click the square to stop */}
+            <span className="absolute inset-0 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            <span className="h-3 w-3 rounded-[2px] bg-white" />
+          </button>
         ) : (
-          <Button type="submit" disabled={!input.trim()}>
-            发送
-          </Button>
+          <button
+            type="submit"
+            aria-label="发送"
+            disabled={!input.trim()}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white transition-colors hover:bg-violet-700 disabled:bg-neutral-300"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <title>发送</title>
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </button>
         )}
       </form>
     </div>

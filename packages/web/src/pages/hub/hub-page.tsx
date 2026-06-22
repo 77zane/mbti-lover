@@ -2,6 +2,7 @@ import type { Mbti, Target } from "@mbti/client";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Modal } from "../../components/ui/modal";
+import { ReportPanel } from "../../domains/report/report-panel";
 import { TargetCard } from "../../domains/targets/target-card";
 import { TargetForm } from "../../domains/targets/target-form";
 import { useTargets } from "../../domains/targets/use-targets";
@@ -13,6 +14,7 @@ export function HubPage() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Target | null>(null);
   const [deleting, setDeleting] = useState<Target | null>(null);
+  const [reporting, setReporting] = useState<Target | null>(null);
   const del = useAsyncAction();
 
   const create = async (input: { nickname: string; mbti: Mbti }) => {
@@ -67,6 +69,7 @@ export function HubPage() {
           <TargetCard
             key={t.id}
             target={t}
+            onReport={() => setReporting(t)}
             onEdit={() => setEditing(t)}
             onDelete={() => setDeleting(t)}
           />
@@ -86,6 +89,14 @@ export function HubPage() {
             onCancel={() => setEditing(null)}
           />
         )}
+      </Modal>
+
+      <Modal
+        open={!!reporting}
+        onClose={() => setReporting(null)}
+        title={reporting ? `兼容报告 · ${reporting.nickname}` : "兼容报告"}
+      >
+        {reporting && <ReportPanel targetId={reporting.id} />}
       </Modal>
 
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="删除对象">

@@ -6,7 +6,14 @@ import { HubPage } from "./hub-page";
 
 vi.mock("../../foundation/api/client", () => ({
   api: {
-    targets: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+    targets: {
+      list: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(),
+      report: vi.fn(),
+      generateReport: vi.fn(),
+    },
   },
   UNAUTHORIZED_EVENT: "mbti:unauthorized",
 }));
@@ -22,6 +29,7 @@ const t = (id: string, nickname: string) => ({
 const list = vi.mocked(api.targets.list);
 const create = vi.mocked(api.targets.create);
 const remove = vi.mocked(api.targets.remove);
+const report = vi.mocked(api.targets.report);
 
 function renderHub() {
   return render(
@@ -63,6 +71,16 @@ describe("HubPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "添加" }));
 
     await waitFor(() => expect(create).toHaveBeenCalledWith({ nickname: "小绿", mbti: "INFP" }));
+  });
+
+  it("opens the report in a modal from the row", async () => {
+    list.mockResolvedValue([t("1", "小红")]);
+    report.mockResolvedValue({ report: "## 契合度\n很合拍" });
+    renderHub();
+
+    fireEvent.click(await screen.findByRole("button", { name: "报告" }));
+
+    expect(await screen.findByText("契合度")).toBeTruthy(); // report markdown in the modal
   });
 
   it("deletes a target after confirming", async () => {
