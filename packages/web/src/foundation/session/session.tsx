@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import { api } from "../api/client";
+import { api, UNAUTHORIZED_EVENT } from "../api/client";
 
 interface SessionUser {
   id: string;
@@ -11,6 +11,8 @@ interface SessionUser {
 interface SessionValue {
   user: SessionUser | null;
   loading: boolean;
+  /** True after a protected call 401'd — the login page shows an "expired" notice. */
+  expired: boolean;
   /** Re-read the session (call after sign-in / sign-out). */
   refresh: () => Promise<void>;
 }
@@ -20,6 +22,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -27,6 +30,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const data = await api.auth.getSession();
       const u = data?.user;
       setUser(u ? { id: u.id, email: u.email, name: u.name } : null);
+      setExpired(false);
     } catch {
       setUser(null); // treat any failure as "not signed in"
     } finally {
@@ -38,8 +42,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // A protected call 401'd mid-session → drop the user so RequireAuth bounces to login.
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setUser(null);
+      setExpired(true);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, []);
+
   return (
-    <SessionContext.Provider value={{ user, loading, refresh }}>{children}</SessionContext.Provider>
+    <SessionContext.Provider value={{ user, loading, expired, refresh }}>
+      {children}
+    </SessionContext.Provider>
   );
 }
 

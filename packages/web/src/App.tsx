@@ -1,8 +1,12 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { AppShell } from "./foundation/layout/app-shell";
 import { RequireAuth, SessionProvider } from "./foundation/session/session";
+import { ForgotPage } from "./pages/forgot/forgot-page";
 import { HubPage } from "./pages/hub/hub-page";
 import { LoginPage } from "./pages/login/login-page";
+import { RegisterPage } from "./pages/register/register-page";
+import { ResetPage } from "./pages/reset/reset-page";
+import { VerifyPage } from "./pages/verify/verify-page";
 
 /**
  * Composition root: wires providers + the route table. This is the one place allowed
@@ -11,6 +15,10 @@ import { LoginPage } from "./pages/login/login-page";
  */
 const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
+  { path: "/register", element: <RegisterPage /> },
+  { path: "/forgot", element: <ForgotPage /> },
+  { path: "/reset", element: <ResetPage /> },
+  { path: "/verify", element: <VerifyPage /> },
   {
     element: <RequireAuth />, // everything below requires a session
     children: [{ element: <AppShell />, children: [{ path: "/", element: <HubPage /> }] }],

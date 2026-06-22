@@ -1,16 +1,32 @@
-import { Button } from "../../components/ui/button";
+import { Link } from "react-router-dom";
+import { AuthCard } from "../../domains/auth/auth-card";
+import { LoginForm } from "../../domains/auth/login-form";
+import { useSession } from "../../foundation/session/session";
 
-/** Placeholder — the real auth form lands in the auth slice (slice 1). */
 export function LoginPage() {
+  const { expired } = useSession();
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-neutral-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6 text-center">
-        <h1 className="font-semibold text-lg">登录</h1>
-        <p className="mt-2 text-neutral-500 text-sm">(登录表单待实现 — slice 1)</p>
-        <Button className="mt-4 w-full" disabled>
-          登录
-        </Button>
-      </div>
-    </div>
+    <AuthCard
+      title="登录"
+      footer={
+        <>
+          还没账号?
+          <Link className="text-violet-600" to="/register">
+            去注册
+          </Link>
+          {" · "}
+          <Link className="text-violet-600" to="/forgot">
+            忘记密码?
+          </Link>
+        </>
+      }
+    >
+      {expired && (
+        <p className="mb-3 rounded-md bg-amber-50 p-2 text-amber-700 text-sm">
+          登录已过期,请重新登录。
+        </p>
+      )}
+      <LoginForm />
+    </AuthCard>
   );
 }

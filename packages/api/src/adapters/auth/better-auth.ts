@@ -14,6 +14,9 @@ interface BetterAuthOpts {
   email: EmailPort;
   /** When true, users must verify their email before they can sign in. */
   requireEmailVerification: boolean;
+  /** Extra origins allowed for callbackURL / redirectTo (the SPA origin in dev, where
+   * the frontend is served from a different port than the API). */
+  trustedOrigins?: string[];
 }
 
 /** Build the Better Auth instance over our Drizzle/Postgres schema. */
@@ -50,6 +53,7 @@ export function createBetterAuth(db: NodePgDatabase, opts: BetterAuthOpts) {
     },
     secret: opts.secret,
     baseURL: opts.baseURL,
+    ...(opts.trustedOrigins ? { trustedOrigins: opts.trustedOrigins } : {}),
   });
 }
 

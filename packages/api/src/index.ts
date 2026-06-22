@@ -72,6 +72,9 @@ function buildDeps(): AppDeps {
         baseURL: process.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
         email: buildEmail(),
         requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === "true",
+        trustedOrigins: process.env.TRUSTED_ORIGINS?.split(",")
+          .map((o) => o.trim())
+          .filter(Boolean),
       }),
     );
     return {

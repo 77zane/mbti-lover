@@ -142,7 +142,9 @@ export function createClient(options: ClientOptions) {
       },
     },
     auth: {
-      async signUp(input: { email: string; password: string; name: string }) {
+      /** `callbackURL`: where the verification link lands after the email is verified
+       * (an absolute frontend URL, e.g. `${origin}/verify`). */
+      async signUp(input: { email: string; password: string; name: string; callbackURL?: string }) {
         const { data, error } = await authClient.signUp.email(input);
         if (error) throw new ApiError(error.status ?? 500);
         return data;
@@ -155,6 +157,12 @@ export function createClient(options: ClientOptions) {
       async signOut() {
         const { error } = await authClient.signOut();
         if (error) throw new ApiError(error.status ?? 500);
+      },
+      /** Resend the verification email (e.g. the user never received it). */
+      async resendVerification(input: { email: string; callbackURL?: string }) {
+        const { data, error } = await authClient.sendVerificationEmail(input);
+        if (error) throw new ApiError(error.status ?? 500);
+        return data;
       },
       /** Forgot password: email a reset link. `redirectTo` is the frontend reset page
        * the link lands on (with the one-time token appended). */
