@@ -149,6 +149,19 @@ export function createClient(options: ClientOptions) {
         const { error } = await authClient.signOut();
         if (error) throw new ApiError(error.status ?? 500);
       },
+      /** Forgot password: email a reset link. `redirectTo` is the frontend reset page
+       * the link lands on (with the one-time token appended). */
+      async requestPasswordReset(input: { email: string; redirectTo?: string }) {
+        const { data, error } = await authClient.requestPasswordReset(input);
+        if (error) throw new ApiError(error.status ?? 500);
+        return data;
+      },
+      /** Complete the reset using the token from the emailed link. */
+      async resetPassword(input: { newPassword: string; token: string }) {
+        const { data, error } = await authClient.resetPassword(input);
+        if (error) throw new ApiError(error.status ?? 500);
+        return data;
+      },
       async getSession() {
         const { data, error } = await authClient.getSession();
         if (error) throw new ApiError(error.status ?? 500);

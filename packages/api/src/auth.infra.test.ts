@@ -14,7 +14,8 @@ import { createApp } from "./app";
 /**
  * Infra-integration test: the REAL Better Auth + Postgres adapters, with only email
  * faked (FakeEmail captures the verification link in memory — NO real mail is sent).
- * Exercises the full journey register → verify → login → per-user scoped targets.
+ * Exercises the full journey register → verify → login → per-user scoped targets →
+ * forgot/reset password.
  *
  * Needs a reachable Postgres: set TEST_DATABASE_URL (point it at a throwaway DB).
  * Without it the suite is skipped, so the default `pnpm test` stays green with no DB.
@@ -65,7 +66,7 @@ describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", (
     body: JSON.stringify(body),
   });
 
-  it("register → verify via emailed link → login → scoped targets; anonymous is 401", async () => {
+  it("register → verify → login → scoped targets; anonymous 401; forgot→reset password", async () => {
     // Register: verification required, so no session yet and a mail is "sent".
     const signUp = await app.request(
       "/api/auth/sign-up/email",
@@ -113,5 +114,30 @@ describe.skipIf(!TEST_DATABASE_URL)("auth flow — real Postgres + FakeEmail", (
     // Anonymous request is rejected.
     const anon = await app.request("/api/targets");
     expect(anon.status).toBe(401);
+
+    // Forgot password: request a reset; the link is captured by FakeEmail, not sent.
+    const forget = await app.request(
+      "/api/auth/request-password-reset",
+      json({ email, redirectTo: "http://localhost/reset" }),
+    );
+    expect(forget.status).toBe(200);
+    const resetMail = fakeEmail.sent.at(-1);
+    expect(resetMail?.to).toBe(email);
+    const token = resetMail?.body.match(/reset-password\/([^?\s]+)/)?.[1];
+    expect(token, "reset token present in email").toBeTruthy();
+
+    // Use the token to set a new password.
+    const newPassword = "newsecret45678";
+    const reset = await app.request("/api/auth/reset-password", json({ newPassword, token }));
+    expect(reset.status).toBe(200);
+
+    // The old password no longer works; the new one does.
+    const oldLogin = await app.request("/api/auth/sign-in/email", json({ email, password }));
+    expect(oldLogin.status).not.toBe(200);
+    const newLogin = await app.request(
+      "/api/auth/sign-in/email",
+      json({ email, password: newPassword }),
+    );
+    expect(newLogin.status).toBe(200);
   });
 });

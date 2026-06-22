@@ -26,6 +26,16 @@ export function createBetterAuth(db: NodePgDatabase, opts: BetterAuthOpts) {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: opts.requireEmailVerification,
+      // Forgot-password: email a link to the reset page. `url` already carries the
+      // one-time token (and the frontend redirect); clicking it lets the user set a
+      // new password. Always available, independent of email verification.
+      sendResetPassword: async ({ user, url }) => {
+        await opts.email.send({
+          to: user.email,
+          subject: "重置你的密码 · MBTI 恋爱大师",
+          body: `你好,我们收到了重置密码的请求。请点击以下链接设置新密码(链接一段时间后失效):\n\n${url}\n\n如果这不是你本人的操作,请忽略此邮件,你的密码不会改变。`,
+        });
+      },
     },
     emailVerification: {
       // Only push verification mail when we actually gate sign-in on it.
