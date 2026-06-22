@@ -8,6 +8,7 @@ import { LoginPage } from "./pages/login/login-page";
 import { OnboardingPage } from "./pages/onboarding/onboarding-page";
 import { RegisterPage } from "./pages/register/register-page";
 import { ResetPage } from "./pages/reset/reset-page";
+import { TargetDetailPage } from "./pages/target/target-detail-page";
 import { VerifyPage } from "./pages/verify/verify-page";
 
 /**
@@ -28,7 +29,15 @@ const router = createBrowserRouter([
       { path: "/onboarding", element: <OnboardingPage /> },
       {
         element: <RequireProfile />, // must have set own MBTI before the app proper
-        children: [{ element: <AppShell />, children: [{ path: "/", element: <HubPage /> }] }],
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              { path: "/", element: <HubPage /> },
+              { path: "/targets/:id", element: <TargetDetailPage /> },
+            ],
+          },
+        ],
       },
     ],
   },
