@@ -1,5 +1,5 @@
 import type { TargetRepository } from "../../domain/target";
-import type { CreateTargetInput, Target } from "../../shared";
+import type { CreateTargetInput, Target, UpdateTargetInput } from "../../shared";
 
 /**
  * In-memory implementation of the TargetRepository port.
@@ -27,5 +27,20 @@ export class InMemoryTargetRepository implements TargetRepository {
     };
     this.items.push({ userId, target });
     return Promise.resolve(target);
+  }
+
+  update(userId: string, id: string, input: UpdateTargetInput): Promise<Target | null> {
+    const item = this.items.find((i) => i.userId === userId && i.target.id === id);
+    if (!item) return Promise.resolve(null);
+    if (input.nickname !== undefined) item.target.nickname = input.nickname;
+    if (input.mbti !== undefined) item.target.mbti = input.mbti;
+    return Promise.resolve(item.target);
+  }
+
+  remove(userId: string, id: string): Promise<boolean> {
+    const idx = this.items.findIndex((i) => i.userId === userId && i.target.id === id);
+    if (idx === -1) return Promise.resolve(false);
+    this.items.splice(idx, 1);
+    return Promise.resolve(true);
   }
 }

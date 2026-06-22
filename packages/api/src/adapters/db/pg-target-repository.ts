@@ -1,7 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { TargetRepository } from "../../domain/target";
-import type { CreateTargetInput, Mbti, RelationshipStage, Target } from "../../shared";
+import type {
+  CreateTargetInput,
+  Mbti,
+  RelationshipStage,
+  Target,
+  UpdateTargetInput,
+} from "../../shared";
 import { targets } from "./schema";
 
 type TargetRow = typeof targets.$inferSelect;
@@ -43,5 +49,26 @@ export class PgTargetRepository implements TargetRepository {
       .values({ id: crypto.randomUUID(), userId, nickname: input.nickname, mbti: input.mbti })
       .returning();
     return toTarget(row);
+  }
+
+  async update(userId: string, id: string, input: UpdateTargetInput): Promise<Target | null> {
+    const set: Partial<Pick<TargetRow, "nickname" | "mbti">> = {};
+    if (input.nickname !== undefined) set.nickname = input.nickname;
+    if (input.mbti !== undefined) set.mbti = input.mbti;
+    if (Object.keys(set).length === 0) return this.get(userId, id); // nothing to change
+    const [row] = await this.db
+      .update(targets)
+      .set(set)
+      .where(and(eq(targets.userId, userId), eq(targets.id, id)))
+      .returning();
+    return row ? toTarget(row) : null;
+  }
+
+  async remove(userId: string, id: string): Promise<boolean> {
+    const rows = await this.db
+      .delete(targets)
+      .where(and(eq(targets.userId, userId), eq(targets.id, id)))
+      .returning({ id: targets.id });
+    return rows.length > 0; // FK cascade clears the target's messages + memory
   }
 }

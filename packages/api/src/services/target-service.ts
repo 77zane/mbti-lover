@@ -1,5 +1,5 @@
 import type { TargetRepository } from "../domain/target";
-import type { CreateTargetInput, Target } from "../shared";
+import type { CreateTargetInput, Target, UpdateTargetInput } from "../shared";
 
 /** Business logic for targets — talks only to the port, so it's trivially testable. */
 export class TargetService {
@@ -15,5 +15,13 @@ export class TargetService {
 
   create(userId: string, input: CreateTargetInput): Promise<Target> {
     return this.repo.create(userId, input);
+  }
+
+  update(userId: string, id: string, input: UpdateTargetInput): Promise<Target | null> {
+    return this.repo.update(userId, id, input);
+  }
+
+  remove(userId: string, id: string): Promise<boolean> {
+    return this.repo.remove(userId, id);
   }
 }

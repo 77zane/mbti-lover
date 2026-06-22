@@ -45,6 +45,30 @@ describe("targets API — integration via @mbti/client + DI fakes", () => {
     expect(all[0]?.nickname).toBe("小红");
   });
 
+  it("gets, edits, and deletes a target through the client", async () => {
+    const client = setup();
+    const created = await client.targets.create({ nickname: "小红", mbti: "ENFP" });
+
+    expect((await client.targets.get(created.id)).nickname).toBe("小红");
+
+    const updated = await client.targets.update(created.id, { mbti: "INFP" });
+    expect(updated.mbti).toBe("INFP");
+    expect(updated.nickname).toBe("小红"); // partial edit leaves the rest
+
+    await client.targets.remove(created.id);
+    expect(await client.targets.list()).toHaveLength(0);
+    await expect(client.targets.get(created.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("404s on getting/editing/deleting an unknown target", async () => {
+    const client = setup();
+    await expect(client.targets.get("nope")).rejects.toMatchObject({ status: 404 });
+    await expect(client.targets.update("nope", { nickname: "x" })).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(client.targets.remove("nope")).rejects.toMatchObject({ status: 404 });
+  });
+
   it("rejects an invalid MBTI with a 400 (zod validation on the wire)", async () => {
     const client = setup();
 

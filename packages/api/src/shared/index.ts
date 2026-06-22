@@ -14,6 +14,8 @@ export {
   relationshipStageSchema,
   type Target,
   targetSchema,
+  type UpdateTargetInput,
+  updateTargetSchema,
 } from "./schemas/target";
 export {
   type SetUserProfileInput,

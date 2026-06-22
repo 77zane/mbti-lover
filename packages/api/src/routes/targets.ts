@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { chatMessageSchema, createTargetSchema } from "../shared";
+import { chatMessageSchema, createTargetSchema, updateTargetSchema } from "../shared";
 import type { AppEnv } from "./env";
 
 /** Thin HTTP layer — reads the service + session from context, never touches an adapter. */
@@ -16,6 +16,31 @@ export const targetRoutes = new Hono<AppEnv>()
     if (!user) return c.json({ error: "unauthorized" }, 401);
     const target = await c.var.targetService.create(user.userId, c.req.valid("json"));
     return c.json(target, 201);
+  })
+  .get("/:id", async (c) => {
+    const user = c.var.user;
+    if (!user) return c.json({ error: "unauthorized" }, 401);
+    const target = await c.var.targetService.get(user.userId, c.req.param("id"));
+    if (!target) return c.json({ error: "target not found" }, 404);
+    return c.json(target);
+  })
+  .put("/:id", zValidator("json", updateTargetSchema), async (c) => {
+    const user = c.var.user;
+    if (!user) return c.json({ error: "unauthorized" }, 401);
+    const target = await c.var.targetService.update(
+      user.userId,
+      c.req.param("id"),
+      c.req.valid("json"),
+    );
+    if (!target) return c.json({ error: "target not found" }, 404);
+    return c.json(target);
+  })
+  .delete("/:id", async (c) => {
+    const user = c.var.user;
+    if (!user) return c.json({ error: "unauthorized" }, 401);
+    const deleted = await c.var.targetService.remove(user.userId, c.req.param("id"));
+    if (!deleted) return c.json({ error: "target not found" }, 404);
+    return c.body(null, 204);
   })
   .post("/:id/report", async (c) => {
     const user = c.var.user;
