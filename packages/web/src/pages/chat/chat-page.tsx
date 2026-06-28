@@ -8,7 +8,7 @@ export function ChatPage() {
   const { id = "" } = useParams();
   const chat = useChat(id);
   const [input, setInput] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // A stream error (not a manual stop) refills the input so the user can resend.
   useEffect(() => {
@@ -18,10 +18,13 @@ export function ChatPage() {
     }
   }, [chat.failed, chat.clearFailed]);
 
-  // Keep the latest message in view.
+  // Keep the latest message in view by scrolling the list container itself — NOT
+  // scrollIntoView, which bubbles up and scrolls the whole document. On mobile that
+  // left the page pushed up (blank gap at top) after the keyboard opened/closed.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on any new content
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [chat.items, chat.text, chat.reasoning]);
 
   const submit = (e: FormEvent) => {
@@ -33,12 +36,12 @@ export function ChatPage() {
   };
 
   return (
-    <div className="flex h-[70dvh] flex-col">
+    <div className="flex h-[calc(100dvh-6.5rem)] flex-col">
       <Link to="/" className="text-sm text-violet-600">
         ← 返回
       </Link>
 
-      <div className="mt-2 flex-1 space-y-3 overflow-y-auto bg-neutral-50 pb-4">
+      <div ref={listRef} className="mt-2 flex-1 space-y-3 overflow-y-auto bg-neutral-50 pb-4">
         {chat.loading && <p className="text-neutral-500 text-sm">加载中…</p>}
         {chat.loadError && (
           <p className="text-red-600 text-sm">
@@ -67,10 +70,12 @@ export function ChatPage() {
             </div>
           </div>
         )}
-        <div ref={endRef} />
       </div>
 
-      <form onSubmit={submit} className="flex items-center gap-2 border-neutral-200 border-t pt-3">
+      <form
+        onSubmit={submit}
+        className="flex shrink-0 items-center gap-2 border-neutral-200 border-t pt-3"
+      >
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
