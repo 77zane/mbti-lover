@@ -9,6 +9,12 @@
 - **Backend-first**:先建 API,通过 typed `@mbti/client` SDK 暴露;集成测试与前端共用同一个 client。
 - **可移植运行时**:跑在普通 Node 上(Hono + `@hono/node-server`),自托管于中国大陆可达的 VPS,**不依赖 Cloudflare 边缘**,无厂商锁定。
 
+## 产品截图 / Screenshots
+
+| 契合度报告 / Compatibility report | 陪伴聊天 / Companion chat |
+|---|---|
+| <img src="./docs/images/compatibility-report-mobile.jpg" alt="MBTI 心动对象契合度报告" width="420"> | <img src="./docs/images/companion-chat-mobile.jpg" alt="基于关系画像的陪伴聊天" width="420"> |
+
 ## 目录结构
 
 | 包 | 说明 |
