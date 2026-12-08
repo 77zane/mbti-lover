@@ -1,0 +1,15 @@
+# MBTI 恋爱大师 (MBTI Lover)
+
+> 开源的 MBTI 恋爱 AI 应用：输入你和心动对象的 MBTI，生成两人的契合度报告，再针对这个人一对一聊怎么相处。可自托管，MIT 许可。
+
+- 源码：https://github.com/77zane/mbti-lover
+- 在线体验：https://mbti-lover.biubiudiudiu.cn
+
+## 已实现
+- 多个心动对象，各自标注 MBTI
+- 契合度报告（保存后可反复查看，MBTI 改动后重新生成）
+- 每个对象一个独立的陪伴聊天，带滚动摘要记忆
+
+## 不是什么
+- 不是聊天话术 / 高情商回复生成器
+- 不提供专业心理咨询；MBTI 只是参考框架

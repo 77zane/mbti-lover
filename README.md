@@ -2,7 +2,33 @@
 
 > 简体中文 | [English](#english)
 
-基于 MBTI 的恋爱陪伴应用。用户记录自己的 MBTI 与一个或多个**心动对象**(各自手动标注 MBTI),应用为每个对象生成一份**契合度报告**——它是一份会随对话演化的**关系画像**的初始版本——并提供一对一的**陪伴聊天**(被动问答),聊天沉淀下来的**记忆**会持续刷新这份画像。关系阶段是**隐式**的,藏在对话与记忆里,而非手动开关。
+**开源的 MBTI 恋爱 AI 应用：输入你和心动对象的 MBTI，生成两人的契合度报告，再针对这个人一对一地聊怎么相处。** 可自托管，LLM 接任意 OpenAI 兼容接口。
+
+**在线体验：<https://mbti-lover.biubiudiudiu.cn>**
+
+## 适合谁 / 不适合谁
+
+- **适合**：想按 MBTI 看自己和某个具体的人合不合、该怎么相处的人；想找一个可自托管、结构清晰的 AI 陪伴类 TypeScript 项目做参考或二次开发的开发者。
+- **不适合**：想要现成"聊天话术 / 高情商回复"生成器的人——本项目不教你回哪句话，而是围绕具体对象做分析和建议；需要专业心理咨询的情况。MBTI 只是参考框架，不是科学定论。
+
+## 功能与代码位置
+
+| 功能 | 现状 | 代码 |
+|---|---|---|
+| 心动对象管理：可添加多个对象，各自标注 MBTI 和昵称 | 已实现 | `packages/api/src/services/target-service.ts`、`routes/targets.ts` |
+| 契合度报告：按双方 MBTI 生成，保存后可反复查看；任一方 MBTI 改动后自动作废、重新生成 | 已实现 | `services/report-service.ts`、`prompts/compatibility-report.ts` |
+| 一对一陪伴聊天：每个对象单独一个对话，流式输出 | 已实现 | `services/chat-service.ts`、`prompts/chat-advice.ts` |
+| 对话记忆：保留最近 10 轮原文，更早的压缩成滚动摘要（隔 12 小时以上再聊、或上下文溢出时触发） | 已实现 | `services/chat-service.ts`、`prompts/conversation-summary.ts` |
+| MBTI 改动提醒：改了 MBTI 后，下一轮聊天会提示并按新类型回答 | 已实现 | `services/chat-service.ts`（`noteMbtiChange`） |
+| 关系画像随聊天持续演化（把对话记忆写回报告） | 规划中 | — |
+
+以上路径省略了前缀 `packages/api/src/`。
+
+## 相关仓库
+
+- [mbti-lover-deno-desktop](https://github.com/77zane/mbti-lover-deno-desktop)：同一产品的桌面版实验（Deno 桌面窗口 + 本地 SQLite）。**本仓库是主线**，新功能在这里开发。
+
+## 技术特点
 
 - pnpm monorepo,全 TypeScript。
 - **Provider-agnostic**:LLM 走 OpenAI 兼容接口;数据库 / LLM / 认证 / 邮件全部位于可替换的适配器(ports & adapters)之后,换供应商 = 重写一个适配器。
@@ -60,7 +86,24 @@ pnpm check        # Biome lint + format
 
 ## English
 
-A MBTI-based dating-companion app. A user records their own MBTI plus one or more **attraction targets** (each manually tagged with an MBTI). For each target the app produces a **compatibility report** — the initial version of an evolving **relationship profile** — and a per-target **companion chat** (passive Q&A) whose accumulated **memory** keeps refreshing that profile. Relationship stage is **implicit**: it lives in the conversation and memory, not a manual toggle.
+**An open-source MBTI dating-companion AI app: enter your MBTI and your crush's, get a compatibility report for the two of you, then chat one-on-one about how to get along with that specific person.** Self-hostable; the LLM can be any OpenAI-compatible endpoint. The UI is in Simplified Chinese.
+
+**Live demo: <https://mbti-lover.biubiudiudiu.cn>**
+
+**Good for:** people who want an MBTI-based read on one specific relationship; developers looking for a clean, self-hostable TypeScript AI-companion codebase. **Not for:** a ready-made "pickup lines / witty reply" generator, or professional counseling. MBTI is a framing aid, not science.
+
+| Feature | Status | Code (under `packages/api/src/`) |
+|---|---|---|
+| Multiple targets, each with an MBTI and nickname | Done | `services/target-service.ts` |
+| Compatibility report, persisted; invalidated and regenerated when either MBTI changes | Done | `services/report-service.ts`, `prompts/compatibility-report.ts` |
+| Per-target streaming companion chat | Done | `services/chat-service.ts`, `prompts/chat-advice.ts` |
+| Chat memory: last 10 turns verbatim, older ones folded into a rolling summary (after a >12h gap or on context overflow) | Done | `services/chat-service.ts`, `prompts/conversation-summary.ts` |
+| One-shot notice in chat after an MBTI change | Done | `services/chat-service.ts` |
+| Relationship profile that evolves from chat memory | Planned | — |
+
+Related: [mbti-lover-deno-desktop](https://github.com/77zane/mbti-lover-deno-desktop) is a desktop experiment (Deno window + local SQLite). This repo is the mainline.
+
+### Tech highlights
 
 - pnpm monorepo, all TypeScript.
 - **Provider-agnostic**: the LLM is called over an OpenAI-compatible interface; DB / LLM / auth / email all sit behind swappable adapters (ports & adapters). Switching a provider means rewriting one adapter.
